@@ -89,34 +89,39 @@ export class PdfViewerAdapter {
   }
 
   /**
-   * Resolves the stable PDF.js documentFingerprint, waiting briefly if PDF.js is still loading.
+   * Resolves the stable PDF.js documentFingerprint quickly without stalling on large PDFs.
    */
   async getFingerprint(): Promise<string | null> {
-    const pdfViewer = this.getPdfViewer();
-    const doc = pdfViewer?.pdfDocument;
-    const direct = doc?.fingerprints?.[0] ?? doc?.fingerprint;
+    const readDirect = (): string | null => {
+      const doc = this.getPdfViewer()?.pdfDocument;
+      return doc?.fingerprints?.[0] ?? doc?.fingerprint ?? null;
+    };
+
+    const direct = readDirect();
     if (direct) return direct;
 
     const loadingPromise = this.view.viewer?.child?.pdfLoadingTask?.promise;
     if (loadingPromise) {
       try {
-        const loadedDoc = await loadingPromise;
+        const loadedDoc = await Promise.race([
+          loadingPromise,
+          new Promise<null>((r) => setTimeout(() => r(null), 800)),
+        ]);
         const fp = loadedDoc?.fingerprints?.[0] ?? loadedDoc?.fingerprint;
         if (fp) return fp;
       } catch {
-        // Fall through to path-based fallback
+        // Fall through to quick retry / path fallback
       }
     }
 
-    // Retry briefly while PDFView initializes its child viewer
-    for (let i = 0; i < 15; i++) {
-      await new Promise((r) => setTimeout(r, 120));
-      const retryDoc = this.getPdfViewer()?.pdfDocument;
-      const fp = retryDoc?.fingerprints?.[0] ?? retryDoc?.fingerprint;
+    // Brief retry for PDFView initialization (max ~500ms)
+    for (let i = 0; i < 5; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      const fp = readDirect();
       if (fp) return fp;
     }
 
-    // Deterministic fallback if internal API changes in a future Obsidian build
+    // Deterministic fallback so large PDFs never block highlighting
     return this.file ? `path_${this.file.path}` : null;
   }
 
@@ -249,12 +254,32 @@ export class PdfViewerAdapter {
       }
     };
 
+    // Batched page notification via requestAnimationFrame to prevent redundant renders
+    const pendingPages = new Set<number>();
+    let rafId: number | null = null;
+    const scheduleNotifyPage = (pageNumber: number) => {
+      pendingPages.add(pageNumber);
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const pages = Array.from(pendingPages);
+        pendingPages.clear();
+        for (const num of pages) {
+          notifyPage(num);
+        }
+      });
+    };
+    this.cleanupFns.push(() => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      pendingPages.clear();
+    });
+
     const eventBus = this.getPdfViewer()?.eventBus;
     if (eventBus) {
       const onRendered = (evt: Record<string, unknown>) => {
         const pageNumber = Number(evt.pageNumber);
         if (!Number.isNaN(pageNumber) && pageNumber > 0) {
-          notifyPage(pageNumber);
+          scheduleNotifyPage(pageNumber);
         }
       };
       eventBus.on("pagerendered", onRendered);
@@ -265,29 +290,42 @@ export class PdfViewerAdapter {
       });
     }
 
-    // MutationObserver fallback ensures overlays survive DOM rebuilds on zoom/virtualization
+    // MutationObserver fallback: ONLY react to PDF.js page/layer rebuilds,
+    // strictly ignoring our own .pdf-enhancer-overlay-layer mutations to avoid infinite loops!
+    const isOwnNode = (node: Node): boolean => {
+      if (!(node instanceof HTMLElement)) return false;
+      return (
+        node.classList.contains("pdf-enhancer-overlay-layer") ||
+        node.classList.contains("pdf-enhancer-highlight-rect") ||
+        node.closest(".pdf-enhancer-overlay-layer") !== null
+      );
+    };
+
     const observer = new MutationObserver((mutations) => {
-      const touchedPages = new Set<number>();
       for (const mutation of mutations) {
+        if (isOwnNode(mutation.target)) continue;
+
+        const hasExternalChange =
+          Array.from(mutation.addedNodes).some((n) => !isOwnNode(n)) ||
+          Array.from(mutation.removedNodes).some((n) => !isOwnNode(n));
+        if (!hasExternalChange) continue;
+
         const target = mutation.target as HTMLElement;
         const pageEl = target.closest?.<HTMLElement>(".page[data-page-number]");
         if (pageEl) {
           const num = Number(pageEl.dataset.pageNumber);
           if (!Number.isNaN(num) && num > 0) {
-            touchedPages.add(num);
+            scheduleNotifyPage(num);
           }
         }
         mutation.addedNodes.forEach((node) => {
           if (node instanceof HTMLElement && node.matches?.(".page[data-page-number]")) {
             const num = Number(node.dataset.pageNumber);
             if (!Number.isNaN(num) && num > 0) {
-              touchedPages.add(num);
+              scheduleNotifyPage(num);
             }
           }
         });
-      }
-      for (const pageNum of touchedPages) {
-        notifyPage(pageNum);
       }
     });
 
