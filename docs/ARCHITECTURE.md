@@ -51,8 +51,10 @@ flowchart TD
 2. **Knowledge Layer (100% Native Markdown)**:
    * Highlight IDs are embedded cleanly inside the PDF link hash (`[[paper.pdf#page=12&hl=hl-a1b2c3|p.12]]`), rendering solely as `p.12` with no visible block-ID clutter.
    * `BacklinkIndex` reads Obsidian's native `metadataCache.getFileCache(file).links` (with legacy `^hl-` block ID fallback) for O(1) line-level lookup without scanning files.
-3. **High-Res Canvas Snapshots**:
-   * Crops directly from PDF.js's HiDPI `<canvas>` and copies PNGs into the vault attachment folder on pack so exported Markdown notes are completely self-contained.
+3. **High-Res & Cross-Page Canvas Snapshots**:
+   * Crops directly from PDF.js's HiDPI `<canvas>` and stitches multi-page `extraRegions` vertically without page gaps into a single PNG. On pack, saves PNGs according to `snapshotLocationMode` (`obsidian` / `same-folder` / `custom`) so exported Markdown notes are completely self-contained.
+4. **Dynamic Color & Icon Sync**:
+   * Injects a managed `<style id="pdf-enhancer-dynamic-colors">` element mapping each customizable slot's RGB and Lucide icon to `.callout[data-callout="pdf-<id>"]`, while live-refreshing open PDF overlays, sidebar cards, and status bar.
 
 ### 3.2 Zoom-Independent Coordinate Model
 * Selection and area rectangles are normalized to `[0, 1]` relative to `.canvasWrapper` / `.textLayer` (the padding-box, avoiding PDF.js's 9px transparent `.page` border offset), ensuring pixel-accurate alignment at any zoom level.

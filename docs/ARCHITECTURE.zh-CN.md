@@ -51,8 +51,10 @@ flowchart TD
 2. **知识沉淀层（100% 原生 Markdown）**：
    * 打包到 Markdown 卡片时，将 `hl-id` 无痕嵌入页码链接参数中（`[[paper.pdf#page=12&hl=hl-a1b2c3|p.12]]`），渲染时仅显示 `p.12`，无多余可见块 ID。
    * `BacklinkIndex` 直接读取 Obsidian 原生 `metadataCache.getFileCache(file).links`（同时向下兼容旧版 `^hl-` 块 ID），零正则全库扫描实现 O(1) 行级定位。
-3. **高清公式/区域快照**：
-   * 直接从 PDF.js 已渲染的 `<canvas>` 裁剪 HiDPI PNG，打包时自动复制到库附件目录并以 `![[...]]` 嵌入。
+3. **高清与跨页拼接快照**：
+   * 直接从 PDF.js 已渲染的高清 `<canvas>` 裁剪切片，跨页框选（`extraRegions`）自动跳过页间缝隙垂直无缝拼接为单张 PNG；打包时按 `snapshotLocationMode`（跟随 Obsidian / 与笔记同目录 / 自定义目录）写入库内并以 `![[...]]` 嵌入。
+4. **动态颜色与图标全链路联动**：
+   * 动态注入 `<style id="pdf-enhancer-dynamic-colors">` 将每个自定义槽位的 RGB 与 Lucide 图标同步到 `.callout[data-callout="pdf-<id>"]`，并实时刷新已打开 PDF 的高亮层、侧边栏与状态栏。
 
 ### 3.2 跨缩放比的高亮坐标模型
 * 坐标以 `.canvasWrapper` / `.textLayer`（padding-box，避开 `.page` 的 `9px` 透明边框偏移）为基准，归一化为 `[0, 1]` 百分比矩形 `NormalizedRect { x, y, width, height }`，天然适配任意缩放比例与矩形框选。

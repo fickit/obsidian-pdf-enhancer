@@ -21,7 +21,7 @@ Instead of forcing every highlight into a separate note or dumping raw excerpts 
 ### 1. Soft, Non-Destructive Highlighting & Semantic Categories
 * Highlights are rendered as zoom-independent overlays directly over Obsidian's native PDF.js viewer—**your original PDF files are never modified**.
 * Uses `mix-blend-mode: multiply` with soft opacity so black text and math formulas stay sharp in both Light and Dark themes.
-* Five built-in semantic categories with unified **color + Lucide icon** styling across the floating toolbar, status bar, sidebar, and exported Markdown callouts:
+* Five customizable semantic categories with unified **color + Lucide icon** styling across the floating toolbar, status bar, sidebar, and exported Markdown callouts (edit labels, hex colors, and choose from 18 Lucide icons in Settings—changes apply live everywhere):
 
 | Key | Category | Color | Icon | Exported Callout |
 | :---: | :--- | :--- | :--- | :--- |
@@ -53,19 +53,20 @@ All core actions are also registered as native Obsidian commands and can be rebo
 * **Inline Quote & Comment Editing**: Click **Edit** on any card to fix missing PDF math glyphs or refine quotes, or click any comment to edit inline.
 * **Instant Filtering**: Filter by keyword, color category, or status (`All`, `Unpacked`, `Commented`).
 
-### 4. High-Res Formula & Figure Snapshots
+### 4. High-Res & Cross-Page Formula / Figure Snapshots
 * PDFs with vector equations or missing font Unicode mappings can lose math symbols when copied as text.
 * Capture crisp, HiDPI PNG snapshots directly from PDF.js's `<canvas>`:
   * Click **Snapshot** on the selection floating toolbar,
   * Click **Snap / Resnap** on any existing sidebar card, or
   * Hold **`Alt + Drag`** on any PDF page to crop standalone equations, charts, or tables.
-* When packed into Markdown, snapshots are automatically copied to your vault's attachment folder and embedded with standard `![[...]]` syntax.
+* **Seamless Cross-Page Stitching**: Dragging `Alt + Drag` across a page break (e.g., bottom of page 53 to top of page 54) automatically crops each page, strips the dark page gap, and stitches them vertically into a single seamless PNG (`p.53–54`).
+* **Configurable Attachment Location**: Choose where packed snapshot PNGs are saved in Settings—**Follow Obsidian attachment settings**, **Same folder as target Markdown note**, or a **Custom folder** (e.g., `Attachments/PDF`).
 
 ### 5. Batch Packing into Native Markdown Topic Cards
 * Check any number of highlights across different pages in the sidebar and click **Pack to Card**:
   * **Append to Existing Note**: Search vault notes and append to the end or directly under any chosen `# / ## / ###` heading.
   * **Create New Topic Card**: Generate a new note with clean YAML frontmatter (`source`, `created`, `tags`).
-* Choose between **Color-coded Callout** (default), **Clean Blockquote**, or **Bullet List** in settings.
+* Choose between **Color-coded Callout** (default), **Clean Blockquote**, or **Bullet List** in settings, and switch the plugin interface live between **English**, **简体中文**, or **Auto (Follow Obsidian)**.
 * Highlight IDs are embedded cleanly inside the page link (`[[paper.pdf#page=53&hl=hl-xxxxxxxx|p.53]]`)—rendering as just `p.53` with zero visible block-ID clutter.
 
 ### 6. Smooth Left-Split Navigation & Bidirectional Scroll Sync
