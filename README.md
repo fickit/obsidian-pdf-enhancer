@@ -5,7 +5,7 @@
 <h1 align="center">PDF Enhancer for Obsidian</h1>
 
 <p align="center">
-  <strong>English</strong> | <a href="./README.zh-CN.md">简体中文</a> · <a href="./docs/assets/promo-video.mp4">Watch 30s Launch Promo (MP4)</a>
+  <strong>English</strong> | <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
 A fast, local-first **two-stage PDF reading, annotating, and knowledge synthesis workbench** built on top of Obsidian's native PDF viewer.

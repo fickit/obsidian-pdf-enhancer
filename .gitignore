@@ -27,3 +27,7 @@ Thumbs.db
 desktop.ini
 *.log
 npm-debug.log*
+
+# Local promotional videos (for Bilibili / Douyin only, never committed to GitHub)
+local-promo/
+*.mp4
