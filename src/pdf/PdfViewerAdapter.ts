@@ -190,27 +190,34 @@ export class PdfViewerAdapter {
     const pageNumber = Number(pageEl.dataset.pageNumber);
     if (Number.isNaN(pageNumber) || pageNumber <= 0) return null;
 
-    const pageRect = pageEl.getBoundingClientRect();
-    if (pageRect.width <= 0 || pageRect.height <= 0) return null;
+    // Measure against .canvasWrapper / .textLayer (padding-box) instead of .page (border-box),
+    // because PDF.js gives .page a 9px transparent border while position:absolute;inset:0
+    // overlays are positioned relative to the padding-box.
+    const contentEl =
+      pageEl.querySelector<HTMLElement>(".canvasWrapper") ??
+      pageEl.querySelector<HTMLElement>(".textLayer") ??
+      pageEl;
+    const contentRect = contentEl.getBoundingClientRect();
+    if (contentRect.width <= 0 || contentRect.height <= 0) return null;
 
     const rawRects = Array.from(range.getClientRects()).filter(
       (r) =>
         r.width > 1 &&
         r.height > 1 &&
-        r.bottom > pageRect.top &&
-        r.top < pageRect.bottom &&
-        r.right > pageRect.left &&
-        r.left < pageRect.right
+        r.bottom > contentRect.top &&
+        r.top < contentRect.bottom &&
+        r.right > contentRect.left &&
+        r.left < contentRect.right
     );
 
     if (rawRects.length === 0) return null;
 
     const mergedRects = mergeLineRects(rawRects);
     const normalized: NormalizedRect[] = mergedRects.map((r) => {
-      const left = clamp01((r.left - pageRect.left) / pageRect.width);
-      const top = clamp01((r.top - pageRect.top) / pageRect.height);
-      const right = clamp01((r.right - pageRect.left) / pageRect.width);
-      const bottom = clamp01((r.bottom - pageRect.top) / pageRect.height);
+      const left = clamp01((r.left - contentRect.left) / contentRect.width);
+      const top = clamp01((r.top - contentRect.top) / contentRect.height);
+      const right = clamp01((r.right - contentRect.left) / contentRect.width);
+      const bottom = clamp01((r.bottom - contentRect.top) / contentRect.height);
       return {
         x: left,
         y: top,
