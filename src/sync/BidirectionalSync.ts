@@ -1,10 +1,12 @@
-import { App, MarkdownView, TFile } from "obsidian";
+import { App, MarkdownView, TFile, WorkspaceLeaf } from "obsidian";
 import type PdfEnhancerPlugin from "../main";
 import { PdfLeafController } from "../pdf/SelectionManager";
 import { debounce } from "../utils/debounce";
 
-const SYNC_LOCK_MS = 500;
+const SYNC_LOCK_MS = 650;
 const MD_USER_COOLDOWN_MS = 1500;
+const PDF_PAGE_REGEX = /(?:^|&)page=(\d+)/i;
+const PDF_HL_REGEX = /(?:^|&)hl=(hl-[a-z0-9]+)/i;
 
 /**
  * Bidirectional synchronization engine between open PDF views and
@@ -47,6 +49,144 @@ export class BidirectionalSync {
       },
       { passive: true }
     );
+
+    // Intercept clicks on PDF links inside Markdown (e.g. Callout page links)
+    // so the PDF opens smoothly in a LEFT split and reuses that pane on subsequent clicks
+    const onDocumentClick = (evt: MouseEvent) => {
+      if (evt.button !== 0 || evt.altKey || evt.shiftKey) return;
+      const target = evt.target as HTMLElement | null;
+      const linkEl = target?.closest<HTMLAnchorElement>("a.internal-link");
+      if (!linkEl) return;
+
+      // Only intercept links inside Markdown views (never inside our own PDF view)
+      if (!linkEl.closest(".markdown-source-view, .markdown-reading-view")) return;
+
+      const dataHref =
+        linkEl.getAttribute("data-href") ?? linkEl.getAttribute("href") ?? "";
+      if (!/\.pdf(?:#|$)/i.test(dataHref)) return;
+
+      evt.preventDefault();
+      evt.stopPropagation();
+      void this.openPdfLinkInLeftSplit(dataHref, linkEl);
+    };
+
+    document.addEventListener("click", onDocumentClick, true);
+    this.plugin.register(() => {
+      document.removeEventListener("click", onDocumentClick, true);
+    });
+  }
+
+  /**
+   * Opens a PDF link in an existing PDF pane (reusing it without creating duplicates),
+   * or splits cleanly to the LEFT of the current Markdown note if not open yet,
+   * then smoothly scrolls to the exact highlight/page.
+   */
+  async openPdfLinkInLeftSplit(
+    dataHref: string,
+    linkEl: HTMLElement
+  ): Promise<void> {
+    const [rawPath, rawHash = ""] = dataHref.split("#");
+    const sourceLeaf = this.findMarkdownLeafForElement(linkEl);
+    const sourcePath =
+      sourceLeaf?.view instanceof MarkdownView
+        ? sourceLeaf.view.file?.path ?? ""
+        : "";
+
+    const pdfFile = this.app.metadataCache.getFirstLinkpathDest(
+      rawPath,
+      sourcePath
+    );
+    if (!(pdfFile instanceof TFile) || pdfFile.extension.toLowerCase() !== "pdf") {
+      return;
+    }
+
+    const pageMatch = PDF_PAGE_REGEX.exec(rawHash);
+    const hlMatch = PDF_HL_REGEX.exec(rawHash);
+    const page = pageMatch ? Number(pageMatch[1]) : 1;
+    const hlId = hlMatch ? hlMatch[1] : null;
+
+    // Prevent PDF scroll from immediately bouncing back to Markdown
+    this.syncLockUntil = Date.now() + SYNC_LOCK_MS;
+
+    // 1. Reuse already-open PDF pane if this PDF is already open
+    let controller = this.plugin.getControllerByPdfPath(pdfFile.path);
+    if (controller) {
+      this.scrollControllerToTarget(controller, page, hlId);
+      return;
+    }
+
+    // 2. Otherwise split cleanly to the LEFT of the Markdown note (before = true)
+    const pdfLeaf = sourceLeaf
+      ? this.app.workspace.createLeafBySplit(sourceLeaf, "vertical", true)
+      : this.app.workspace.getLeaf("split", "vertical");
+
+    await pdfLeaf.openFile(pdfFile, { active: false });
+
+    // Wait briefly for PdfLeafController + PDF.js pages to mount
+    for (let i = 0; i < 25; i++) {
+      controller =
+        this.plugin.getControllerByLeaf(pdfLeaf) ??
+        this.plugin.getControllerByPdfPath(pdfFile.path);
+      if (controller && controller.currentFingerprint && controller.adapter.getPageElement(page)) {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+
+    if (controller) {
+      this.syncLockUntil = Date.now() + SYNC_LOCK_MS;
+      this.scrollControllerToTarget(controller, page, hlId);
+    }
+  }
+
+  private scrollControllerToTarget(
+    controller: PdfLeafController,
+    page: number,
+    hlId: string | null
+  ): void {
+    const fp = controller.currentFingerprint;
+    const doc = fp ? this.plugin.store.getCachedDocument(fp) : undefined;
+    const highlight = hlId ? doc?.highlights.find((h) => h.id === hlId) : undefined;
+
+    if (highlight) {
+      const alreadyRendered = Boolean(
+        controller.adapter.containerEl.querySelector(
+          `.pdf-enhancer-highlight-rect[data-highlight-id="${highlight.id}"]`
+        )
+      );
+
+      controller.adapter.scrollToHighlight(
+        highlight.page,
+        highlight.id,
+        highlight.rects
+      );
+      controller.renderer.setActiveHighlight(highlight.id);
+      this.plugin.focusHighlightInSidebarIfOpen(highlight.id);
+
+      if (alreadyRendered) {
+        controller.renderer.flashHighlight(highlight.id);
+      } else {
+        setTimeout(() => {
+          controller.renderer.setActiveHighlight(highlight.id);
+          controller.renderer.flashHighlight(highlight.id);
+        }, 220);
+      }
+      return;
+    }
+
+    if (page > 0) {
+      controller.adapter.scrollToPage(page);
+    }
+  }
+
+  private findMarkdownLeafForElement(el: HTMLElement): WorkspaceLeaf | null {
+    const mdLeaves = this.app.workspace.getLeavesOfType("markdown");
+    for (const leaf of mdLeaves) {
+      if (leaf.view.containerEl.contains(el)) {
+        return leaf;
+      }
+    }
+    return this.app.workspace.activeLeaf;
   }
 
   attachToController(controller: PdfLeafController): void {

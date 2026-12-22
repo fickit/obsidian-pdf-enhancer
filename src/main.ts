@@ -212,6 +212,19 @@ export default class PdfEnhancerPlugin extends Plugin {
     return null;
   }
 
+  getControllerByPdfPath(pdfPath: string): PdfLeafController | null {
+    for (const entry of this.controllers.values()) {
+      if (entry.filePath === pdfPath) {
+        return entry.controller;
+      }
+    }
+    return null;
+  }
+
+  getControllerByLeaf(leaf: WorkspaceLeaf): PdfLeafController | null {
+    return this.controllers.get(leaf)?.controller ?? null;
+  }
+
   notifyPdfControllerReady(controller: PdfLeafController): void {
     const activeLeaf = this.app.workspace.activeLeaf;
     if (
