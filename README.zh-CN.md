@@ -1,6 +1,12 @@
-# PDF Enhancer（Obsidian 插件）
+<p align="center">
+  <img src="./docs/assets/logo.svg" alt="PDF Enhancer Logo" width="110" />
+</p>
 
-[English](./README.md) | **简体中文**
+<h1 align="center">PDF Enhancer（Obsidian 插件）</h1>
+
+<p align="center">
+  <a href="./README.md">English</a> | <strong>简体中文</strong> · <a href="./docs/assets/promo-video.mp4">观看 30 秒产品宣传片 (MP4)</a>
+</p>
 
 面向 Obsidian 原生 PDF 阅读器打造的**两阶段 PDF 精读、批注与知识沉淀工作台**。
 

@@ -1,0 +1,105 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Deep obsidian badge background -->
+    <linearGradient id="bgGrad" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1B2E"/>
+      <stop offset="55%" stop-color="#141320"/>
+      <stop offset="100%" stop-color="#0D0C14"/>
+    </linearGradient>
+
+    <!-- Subtle top-left purple ambient glow -->
+    <radialGradient id="ambientGlow" cx="30%" cy="22%" r="68%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#6D28D9" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0D0C14" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Paper card gradient -->
+    <linearGradient id="paperGrad" x1="128" y1="96" x2="368" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#ECEEF5"/>
+    </linearGradient>
+
+    <!-- Folded corner gradient -->
+    <linearGradient id="foldGrad" x1="296" y1="96" x2="372" y2="172" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D8DCF0"/>
+      <stop offset="100%" stop-color="#B9C0E0"/>
+    </linearGradient>
+
+    <!-- Obsidian facet / sparkle accent -->
+    <linearGradient id="sparkGrad" x1="340" y1="286" x2="438" y2="412" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C4B5FD"/>
+      <stop offset="50%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+
+    <!-- Highlight bar gradients -->
+    <linearGradient id="hlYellow" x1="156" y1="0" x2="328" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD43B"/>
+      <stop offset="100%" stop-color="#FAB005"/>
+    </linearGradient>
+    <linearGradient id="hlGreen" x1="156" y1="0" x2="292" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#69DB7C"/>
+      <stop offset="100%" stop-color="#40C057"/>
+    </linearGradient>
+    <linearGradient id="hlBlue" x1="156" y1="0" x2="314" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#74C0FC"/>
+      <stop offset="100%" stop-color="#339AF0"/>
+    </linearGradient>
+
+    <filter id="paperShadow" x="96" y="76" width="308" height="388" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="gemShadow" x="308" y="276" width="156" height="164" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#6D28D9" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded app icon container -->
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#bgGrad)" stroke="#2E294E" stroke-width="4"/>
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#ambientGlow)"/>
+
+  <!-- Back stacked topic-card silhouette (represents N:1 synthesis) -->
+  <rect x="108" y="124" width="232" height="292" rx="26" fill="#2A2642" opacity="0.72" transform="rotate(-6 224 270)"/>
+
+  <!-- Main PDF Document Sheet -->
+  <g filter="url(#paperShadow)">
+    <path d="M136 96 H298 L372 170 V394 C372 408.359 360.359 420 346 420 H162 C147.641 420 136 408.359 136 394 V122 C136 107.641 147.641 96 162 96 Z" fill="url(#paperGrad)"/>
+    <!-- Folded corner -->
+    <path d="M298 96 V146 C298 159.255 308.745 170 322 170 H372 L298 96 Z" fill="url(#foldGrad)"/>
+  </g>
+
+  <!-- Subtle header text lines on document -->
+  <rect x="168" y="142" width="96" height="12" rx="6" fill="#94A3B8" opacity="0.55"/>
+  <rect x="168" y="166" width="64" height="8" rx="4" fill="#CBD5E1"/>
+
+  <!-- Signature multi-color highlight bars (representing semantic highlighter pens) -->
+  <!-- Yellow: Key Point -->
+  <rect x="168" y="206" width="168" height="28" rx="8" fill="url(#hlYellow)" opacity="0.92"/>
+  <rect x="180" y="216" width="118" height="8" rx="4" fill="#1F2937" opacity="0.72"/>
+
+  <!-- Green: Insight -->
+  <rect x="168" y="252" width="136" height="28" rx="8" fill="url(#hlGreen)" opacity="0.92"/>
+  <rect x="180" y="262" width="94" height="8" rx="4" fill="#1F2937" opacity="0.72"/>
+
+  <!-- Blue: Concept -->
+  <rect x="168" y="298" width="154" height="28" rx="8" fill="url(#hlBlue)" opacity="0.92"/>
+  <rect x="180" y="308" width="104" height="8" rx="4" fill="#1F2937" opacity="0.72"/>
+
+  <!-- Bottom subtle text line -->
+  <rect x="168" y="352" width="112" height="10" rx="5" fill="#CBD5E1"/>
+  <rect x="168" y="372" width="82" height="10" rx="5" fill="#E2E8F0"/>
+
+  <!-- Floating Obsidian-inspired knowledge crystal / enhancer spark badge -->
+  <g filter="url(#gemShadow)">
+    <path d="M386 292 L434 342 L404 416 L342 396 L336 334 Z" fill="url(#sparkGrad)"/>
+    <!-- Inner crystal facets -->
+    <path d="M386 292 L386 358 L434 342 Z" fill="#EDE9FE" opacity="0.45"/>
+    <path d="M386 292 L336 334 L386 358 Z" fill="#FFFFFF" opacity="0.22"/>
+    <path d="M386 358 L404 416 L434 342 Z" fill="#4C1D95" opacity="0.38"/>
+    <path d="M386 358 L342 396 L404 416 Z" fill="#5B21B6" opacity="0.25"/>
+  </g>
+
+  <!-- Crisp 4-point enhancer sparkle above the crystal -->
+  <path d="M416 244 L421 259 L436 264 L421 269 L416 284 L411 269 L396 264 L411 259 Z" fill="#DDD6FE"/>
+</svg>
