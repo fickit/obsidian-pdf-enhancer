@@ -234,7 +234,7 @@ export class PdfSidebarView extends ItemView {
         cls: `pdf-enhancer-color-dot ${this.colorFilter === c.id ? "is-selected" : ""}`,
         attr: { title: label },
       });
-      dot.style.backgroundColor = c.hex;
+      dot.style.setProperty("--dot-color", c.hex);
       setIcon(dot, c.icon);
       dot.addEventListener("click", () => {
         this.colorFilter = this.colorFilter === c.id ? null : c.id;

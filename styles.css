@@ -76,31 +76,42 @@
 }
 
 .pdf-enhancer-color-dot {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border-radius: 50%;
-  border: 1.5px solid rgba(0, 0, 0, 0.16);
+  background-color: color-mix(in srgb, var(--dot-color, #ffd43b) 18%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--dot-color, #ffd43b) 42%, transparent);
+  box-shadow: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(0, 0, 0, 0.72);
+  color: var(--dot-color, #ffd43b);
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.theme-light .pdf-enhancer-color-dot {
+  background-color: color-mix(in srgb, var(--dot-color, #ffd43b) 20%, transparent);
+  color: color-mix(in srgb, var(--dot-color, #ffd43b) 72%, #222222);
 }
 
 .pdf-enhancer-color-dot svg {
-  width: 12px;
-  height: 12px;
-  stroke-width: 2.2;
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.1;
 }
 
 .pdf-enhancer-color-dot:hover {
-  transform: scale(1.16);
+  transform: scale(1.1);
+  background-color: color-mix(in srgb, var(--dot-color, #ffd43b) 32%, transparent);
+  border-color: color-mix(in srgb, var(--dot-color, #ffd43b) 70%, transparent);
 }
 
 .pdf-enhancer-color-dot.is-selected {
-  box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 3.5px var(--interactive-accent);
+  background-color: color-mix(in srgb, var(--dot-color, #ffd43b) 34%, transparent);
+  border-color: var(--dot-color, #ffd43b);
+  box-shadow: none;
 }
 
 .pdf-enhancer-toolbar-divider {

@@ -40,7 +40,7 @@ export class SelectionToolbar {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "pdf-enhancer-color-dot";
-      btn.style.backgroundColor = color.hex;
+      btn.style.setProperty("--dot-color", color.hex);
       btn.title = i18n.toolbarColorTitle(label, color.shortcutKey);
       btn.setAttribute("aria-label", label);
       setIcon(btn, color.icon);
@@ -113,7 +113,7 @@ export class SelectionToolbar {
       if (color.id === highlight.colorId) {
         btn.classList.add("is-selected");
       }
-      btn.style.backgroundColor = color.hex;
+      btn.style.setProperty("--dot-color", color.hex);
       btn.title = label;
       setIcon(btn, color.icon);
       btn.addEventListener("click", (e) => {
