@@ -28,8 +28,8 @@ export class PackModal extends Modal {
   ) {
     super(app);
     this.newCardFolder = defaultFolder;
-    const pdfBase = pdfPath.split("/").pop()?.replace(/\.pdf$/i, "") ?? "主题卡片";
-    this.newCardTitle = `${pdfBase} - 主题卡片`;
+    const pdfBase = pdfPath.split("/").pop()?.replace(/\.pdf$/i, "") ?? "Topic Card";
+    this.newCardTitle = `${pdfBase} - Topic Card`;
   }
 
   onOpen(): void {
@@ -42,20 +42,20 @@ export class PackModal extends Modal {
     );
     const pageSummary = pages.map((p) => `p.${p}`).join(", ");
 
-    contentEl.createEl("h3", { text: "打包高亮到主题卡片" });
+    contentEl.createEl("h3", { text: "Pack Highlights into Topic Card" });
     contentEl.createDiv({
       cls: "pdf-enhancer-pack-summary",
-      text: `已选 ${this.highlights.length} 条高亮（${pageSummary}）`,
+      text: `${this.highlights.length} highlight${this.highlights.length > 1 ? "s" : ""} selected (${pageSummary})`,
     });
 
     // Mode switcher tabs
     const tabsEl = contentEl.createDiv({ cls: "pdf-enhancer-pack-tabs" });
     const existingTab = tabsEl.createEl("button", {
-      text: "归入已有笔记",
+      text: "Append to Existing Note",
       cls: "pdf-enhancer-pack-tab",
     });
     const newTab = tabsEl.createEl("button", {
-      text: "新建主题卡片",
+      text: "Create New Topic Card",
       cls: "pdf-enhancer-pack-tab",
     });
 
@@ -93,7 +93,7 @@ export class PackModal extends Modal {
     const searchInput = container.createEl("input", {
       type: "text",
       cls: "pdf-enhancer-pack-input",
-      placeholder: "搜索库内 Markdown 笔记...",
+      placeholder: "Search Markdown notes in vault...",
       value: this.searchQuery,
     });
 
@@ -102,7 +102,7 @@ export class PackModal extends Modal {
 
     const footerEl = container.createDiv({ cls: "pdf-enhancer-pack-footer" });
     const confirmBtn = footerEl.createEl("button", {
-      text: "归入选中笔记",
+      text: "Pack into Selected Note",
       cls: "mod-cta",
     });
     confirmBtn.disabled = !this.selectedFile;
@@ -120,13 +120,13 @@ export class PackModal extends Modal {
       if (headings.length === 0) return;
 
       headingWrap.createEl("label", {
-        text: "插入位置：",
+        text: "Insert position:",
         cls: "pdf-enhancer-pack-label",
       });
       const select = headingWrap.createEl("select", {
         cls: "dropdown pdf-enhancer-pack-select",
       });
-      select.createEl("option", { value: "", text: "追加到笔记末尾（默认）" });
+      select.createEl("option", { value: "", text: "Append to end of note (default)" });
       for (const h of headings) {
         const prefix = "#".repeat(h.level);
         select.createEl("option", {
@@ -152,7 +152,7 @@ export class PackModal extends Modal {
       if (matches.length === 0) {
         listEl.createDiv({
           cls: "pdf-enhancer-pack-empty",
-          text: "没有匹配的笔记，可以切换到「新建主题卡片」",
+          text: "No matching notes found. Try creating a new topic card.",
         });
         return;
       }
@@ -196,11 +196,11 @@ export class PackModal extends Modal {
         this.onPacked?.();
         await this.packer.openAndFlashLine(res.file, res.insertedLine);
         new Notice(
-          `已将 ${this.highlights.length} 条高亮归入「${res.file.basename}」`
+          `Packed ${this.highlights.length} highlight${this.highlights.length > 1 ? "s" : ""} into "${res.file.basename}"`
         );
       } catch (err) {
         console.error("[pdf-enhancer] Failed to pack into existing note:", err);
-        new Notice("归入笔记失败，请查看控制台日志");
+        new Notice("Failed to pack highlights. See console for details.");
         confirmBtn.disabled = false;
       }
     });
@@ -211,11 +211,11 @@ export class PackModal extends Modal {
   }
 
   private renderNewCardMode(container: HTMLElement): void {
-    container.createEl("label", { text: "卡片标题", cls: "pdf-enhancer-pack-label" });
+    container.createEl("label", { text: "Card title", cls: "pdf-enhancer-pack-label" });
     const titleInput = container.createEl("input", {
       type: "text",
       cls: "pdf-enhancer-pack-input",
-      placeholder: "输入主题卡片标题...",
+      placeholder: "Enter topic card title...",
       value: this.newCardTitle,
     });
     titleInput.addEventListener("input", () => {
@@ -223,13 +223,13 @@ export class PackModal extends Modal {
     });
 
     container.createEl("label", {
-      text: "存放目录（留空为库根目录）",
+      text: "Folder (leave blank for vault root)",
       cls: "pdf-enhancer-pack-label",
     });
     const folderInput = container.createEl("input", {
       type: "text",
       cls: "pdf-enhancer-pack-input",
-      placeholder: "例如：Notes/Cards",
+      placeholder: "e.g., Notes/Cards",
       value: this.newCardFolder,
     });
     folderInput.addEventListener("input", () => {
@@ -238,14 +238,14 @@ export class PackModal extends Modal {
 
     const footerEl = container.createDiv({ cls: "pdf-enhancer-pack-footer" });
     const createBtn = footerEl.createEl("button", {
-      text: "创建并写入卡片",
+      text: "Create Topic Card",
       cls: "mod-cta",
     });
 
     const doCreate = async () => {
       const title = this.newCardTitle.trim();
       if (!title) {
-        new Notice("请输入卡片标题");
+        new Notice("Please enter a card title.");
         return;
       }
       createBtn.disabled = true;
@@ -260,10 +260,10 @@ export class PackModal extends Modal {
         this.close();
         this.onPacked?.();
         await this.packer.openAndFlashLine(res.file, res.insertedLine);
-        new Notice(`已创建主题卡片「${res.file.basename}」`);
+        new Notice(`Created topic card "${res.file.basename}"`);
       } catch (err) {
         console.error("[pdf-enhancer] Failed to create new card:", err);
-        new Notice("创建卡片失败，请查看控制台日志");
+        new Notice("Failed to create topic card. See console for details.");
         createBtn.disabled = false;
       }
     };

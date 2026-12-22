@@ -58,7 +58,7 @@ export default class PdfEnhancerPlugin extends Plugin {
       (leaf) => new PdfSidebarView(leaf, this)
     );
 
-    this.addRibbonIcon("highlighter", "打开 PDF 高亮与注释侧边栏", () => {
+    this.addRibbonIcon("highlighter", "Open PDF Highlights & Comments Sidebar", () => {
       void this.activateSidebar();
     });
 
@@ -70,8 +70,8 @@ export default class PdfEnhancerPlugin extends Plugin {
       this.updateSyncStatusBar();
       new Notice(
         this.settings.enableScrollSync
-          ? "PDF Enhancer: 已开启双向滚动同步"
-          : "PDF Enhancer: 已关闭双向滚动同步"
+          ? "PDF Enhancer: Scroll sync ON"
+          : "PDF Enhancer: Scroll sync OFF"
       );
     });
     this.updateSyncStatusBar();
@@ -83,8 +83,8 @@ export default class PdfEnhancerPlugin extends Plugin {
       this.updateStatusBar();
       new Notice(
         this.penState.enabled
-          ? `PDF Enhancer: 高亮笔模式已开启（划词即标，按 Esc 退出）`
-          : "PDF Enhancer: 已退出高亮笔模式"
+          ? "PDF Enhancer: Highlighter pen ON (select text to highlight, Esc to exit)"
+          : "PDF Enhancer: Highlighter pen OFF"
       );
     });
     this.updateStatusBar();
@@ -170,12 +170,17 @@ export default class PdfEnhancerPlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const loaded = (await this.loadData()) as Partial<PdfEnhancerSettings> | null;
     this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
-    // Backfill icon property for existing saved color configs
+    // Backfill icon property & migrate legacy default Chinese labels to English
+    const legacyNames = new Set(["重点", "观点", "概念", "存疑", "金句"]);
     const defaultById = new Map(DEFAULT_COLORS.map((c) => [c.id, c]));
-    this.settings.colors = this.settings.colors.map((c) => ({
-      ...c,
-      icon: c.icon ?? defaultById.get(c.id)?.icon ?? "highlighter",
-    }));
+    this.settings.colors = this.settings.colors.map((c) => {
+      const def = defaultById.get(c.id);
+      return {
+        ...c,
+        name: def && legacyNames.has(c.name) ? def.name : c.name,
+        icon: c.icon ?? def?.icon ?? "highlighter",
+      };
+    });
     this.penState.colorId = this.settings.defaultColorId;
   }
 
@@ -348,7 +353,7 @@ export default class PdfEnhancerPlugin extends Plugin {
   private updateSyncStatusBar(): void {
     if (!this.syncStatusBarEl) return;
     this.syncStatusBarEl.setText(
-      this.settings.enableScrollSync ? "🔗 同步: 开" : "🔗 同步: 关"
+      this.settings.enableScrollSync ? "🔗 Sync: ON" : "🔗 Sync: OFF"
     );
     this.syncStatusBarEl.toggleClass(
       "is-pen-active",
@@ -369,8 +374,8 @@ export default class PdfEnhancerPlugin extends Plugin {
     setIcon(iconSpan, iconName);
 
     const text = this.penState.enabled
-      ? `高亮笔: ${label} (开)`
-      : `高亮笔: ${label}`;
+      ? `Pen: ${label} (ON)`
+      : `Pen: ${label}`;
     this.statusBarEl.createSpan({ text });
     this.statusBarEl.toggleClass("is-pen-active", this.penState.enabled);
   }
@@ -378,7 +383,7 @@ export default class PdfEnhancerPlugin extends Plugin {
   private registerBaseCommands(): void {
     this.addCommand({
       id: "open-pdf-sidebar",
-      name: "打开 PDF 高亮与注释侧边栏",
+      name: "Open PDF highlights & comments sidebar",
       callback: () => {
         void this.activateSidebar();
       },
@@ -386,29 +391,29 @@ export default class PdfEnhancerPlugin extends Plugin {
 
     this.addCommand({
       id: "toggle-scroll-sync",
-      name: "切换 PDF ↔ Markdown 双向滚动同步",
+      name: "Toggle PDF ↔ Markdown scroll sync",
       callback: async () => {
         this.settings.enableScrollSync = !this.settings.enableScrollSync;
         await this.saveSettings();
         this.updateSyncStatusBar();
         new Notice(
           this.settings.enableScrollSync
-            ? "PDF Enhancer: 已开启双向滚动同步"
-            : "PDF Enhancer: 已关闭双向滚动同步"
+            ? "PDF Enhancer: Scroll sync ON"
+            : "PDF Enhancer: Scroll sync OFF"
         );
       },
     });
 
     this.addCommand({
       id: "toggle-highlighter-pen",
-      name: "切换连续高亮笔模式",
+      name: "Toggle continuous highlighter pen mode",
       callback: () => {
         this.penState.enabled = !this.penState.enabled;
         this.updateStatusBar();
         new Notice(
           this.penState.enabled
-            ? `PDF Enhancer: 高亮笔模式已开启 (${this.penState.colorId})`
-            : "PDF Enhancer: 已退出高亮笔模式"
+            ? `PDF Enhancer: Highlighter pen ON (${this.penState.colorId})`
+            : "PDF Enhancer: Highlighter pen OFF"
         );
       },
     });

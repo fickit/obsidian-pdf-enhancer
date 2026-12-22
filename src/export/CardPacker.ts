@@ -70,7 +70,7 @@ export class CardPacker {
       const mainText = quoteText || snapshotEmbed;
       const snapSuffix = quoteText && snapshotEmbed ? ` ${snapshotEmbed}` : "";
       const commentSuffix = commentText
-        ? ` — **批注**：${commentText.replace(/\n+/g, " ")}`
+        ? ` — **Note**: ${commentText.replace(/\n+/g, " ")}`
         : "";
       return `- ${mainText} (${pageLink})${snapSuffix}${commentSuffix}`;
     }
@@ -85,7 +85,7 @@ export class CardPacker {
       }
       lines.push(`> — ${pageLink}`);
       if (commentText) {
-        lines.push(`> **批注**：${commentText.replace(/\n/g, "\n> ")}`);
+        lines.push(`> **Note**: ${commentText.replace(/\n/g, "\n> ")}`);
       }
       return lines.join("\n");
     }
@@ -101,7 +101,7 @@ export class CardPacker {
     }
     if (commentText) {
       lines.push(">");
-      lines.push(`> **批注**：${commentText.replace(/\n/g, "\n> ")}`);
+      lines.push(`> **Note**: ${commentText.replace(/\n/g, "\n> ")}`);
     }
     return lines.join("\n");
   }
@@ -169,7 +169,7 @@ export class CardPacker {
     pdfPath: string,
     fingerprint: string
   ): Promise<PackResult> {
-    const cleanTitle = sanitizeFileName(title) || "主题卡片";
+    const cleanTitle = sanitizeFileName(title) || "Topic Card";
     const cleanFolder = folder.trim().replace(/^\/+|\/+$/g, "");
 
     if (cleanFolder) {
@@ -218,12 +218,12 @@ export class CardPacker {
 
   async exportAllToMarkdown(doc: PdfAnnotationDocument): Promise<TFile | null> {
     if (doc.highlights.length === 0) {
-      new Notice("当前 PDF 还没有任何高亮或注释");
+      new Notice("No highlights or comments in this PDF yet.");
       return null;
     }
 
     const pdfName = doc.pdfPath.split("/").pop()?.replace(/\.pdf$/i, "") ?? "PDF";
-    const title = `${pdfName} - 批注汇总`;
+    const title = `${pdfName} - Annotations`;
     const folder = this.plugin.settings.defaultCardFolder;
 
     const result = await this.packIntoNewCard(
@@ -234,7 +234,7 @@ export class CardPacker {
       doc.fingerprint
     );
     await this.openAndFlashLine(result.file, result.insertedLine);
-    new Notice(`已导出 ${doc.highlights.length} 条高亮到 ${result.file.basename}`);
+    new Notice(`Exported ${doc.highlights.length} highlights to ${result.file.basename}`);
     return result.file;
   }
 

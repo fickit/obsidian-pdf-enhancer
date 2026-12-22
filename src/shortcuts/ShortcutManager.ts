@@ -28,7 +28,7 @@ export class ShortcutManager {
   private registerCommands(): void {
     this.plugin.addCommand({
       id: "highlight-selection-default",
-      name: "使用当前高亮笔颜色标记选段",
+      name: "Highlight selection with active pen color",
       checkCallback: (checking) => {
         const ctrl = this.getActiveController();
         if (!ctrl) return false;
@@ -41,7 +41,7 @@ export class ShortcutManager {
 
     this.plugin.addCommand({
       id: "highlight-selection-and-comment",
-      name: "高亮选段并添加注释",
+      name: "Highlight selection and add comment",
       checkCallback: (checking) => {
         const ctrl = this.getActiveController();
         if (!ctrl) return false;
@@ -54,7 +54,7 @@ export class ShortcutManager {
 
     this.plugin.addCommand({
       id: "undo-last-pdf-highlight",
-      name: "撤销当前 PDF 最近一次高亮",
+      name: "Undo last highlight in active PDF",
       checkCallback: (checking) => {
         const ctrl = this.getActiveController();
         if (!ctrl) return false;
@@ -69,7 +69,7 @@ export class ShortcutManager {
     this.plugin.settings.colors.forEach((color) => {
       this.plugin.addCommand({
         id: `toggle-pen-color-${color.id}`,
-        name: `切换高亮笔：${color.name} (${color.shortcutKey})`,
+        name: `Toggle highlighter pen: ${color.name} (${color.shortcutKey})`,
         callback: () => {
           this.togglePenColor(color.id);
         },
@@ -83,11 +83,11 @@ export class ShortcutManager {
 
     if (this.plugin.penState.enabled && this.plugin.penState.colorId === colorId) {
       this.plugin.penState.enabled = false;
-      new Notice("PDF Enhancer: 已退出高亮笔模式");
+      new Notice("PDF Enhancer: Highlighter pen OFF");
     } else {
       this.plugin.penState.enabled = true;
       this.plugin.penState.colorId = colorId;
-      new Notice(`PDF Enhancer: 高亮笔 [${label}] 已开启（划词即标，按 Esc 退出）`);
+      new Notice(`PDF Enhancer: Pen [${label}] ON (select text to highlight, Esc to exit)`);
     }
     this.onPenStateChange();
   }
@@ -119,7 +119,7 @@ export class ShortcutManager {
       if (this.plugin.penState.enabled) {
         this.plugin.penState.enabled = false;
         this.onPenStateChange();
-        new Notice("PDF Enhancer: 已退出高亮笔模式");
+        new Notice("PDF Enhancer: Highlighter pen OFF");
         evt.preventDefault();
       }
       return;

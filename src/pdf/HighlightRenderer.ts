@@ -76,7 +76,7 @@ export class HighlightRenderer {
         el.style.backgroundColor = hex;
 
         if (hasComment) {
-          el.title = `批注: ${highlight.comment}`;
+          el.title = `Note: ${highlight.comment}`;
         }
 
         el.addEventListener("click", (evt) => {

@@ -37,7 +37,7 @@ export class PdfSidebarView extends ItemView {
   }
 
   getDisplayText(): string {
-    return "PDF 高亮与注释";
+    return "PDF Highlights";
   }
 
   getIcon(): string {
@@ -167,11 +167,11 @@ export class PdfSidebarView extends ItemView {
       const empty = container.createDiv({ cls: "pdf-enhancer-sidebar-empty" });
       empty.createEl("div", {
         cls: "pdf-enhancer-empty-title",
-        text: "未检测到打开的 PDF",
+        text: "No Active PDF",
       });
       empty.createEl("div", {
         cls: "pdf-enhancer-empty-desc",
-        text: "打开任意 PDF 文档并划词高亮，这里会自动展示你的所有高亮与注释。",
+        text: "Open any PDF file and highlight text to see your highlights and comments here.",
       });
       return;
     }
@@ -189,14 +189,14 @@ export class PdfSidebarView extends ItemView {
     });
     titleWrap.createSpan({
       cls: "pdf-enhancer-sb-count",
-      text: `${doc.highlights.length} 条`,
+      text: `${doc.highlights.length}`,
     });
 
     const headerActions = header.createDiv({ cls: "pdf-enhancer-sb-actions" });
     const exportBtn = headerActions.createEl("button", {
       cls: "pdf-enhancer-sb-btn",
-      text: "导出全部",
-      attr: { title: "将当前 PDF 所有高亮与注释导出为 Markdown" },
+      text: "Export All",
+      attr: { title: "Export all highlights and comments in this PDF to Markdown" },
     });
     exportBtn.addEventListener("click", () => {
       void this.plugin.cardPacker.exportAllToMarkdown(doc);
@@ -207,7 +207,7 @@ export class PdfSidebarView extends ItemView {
     const searchInput = filterBar.createEl("input", {
       type: "search",
       cls: "pdf-enhancer-sb-search",
-      placeholder: "搜索高亮原文或注释...",
+      placeholder: "Search quotes or comments...",
       value: this.searchQuery,
     });
     searchInput.addEventListener("input", () => {
@@ -219,7 +219,7 @@ export class PdfSidebarView extends ItemView {
     const colorRow = filterBar.createDiv({ cls: "pdf-enhancer-sb-color-row" });
     const allColorBtn = colorRow.createEl("button", {
       cls: `pdf-enhancer-sb-pill ${this.colorFilter === null ? "is-active" : ""}`,
-      text: "全部色",
+      text: "All Colors",
     });
     allColorBtn.addEventListener("click", () => {
       this.colorFilter = null;
@@ -242,9 +242,9 @@ export class PdfSidebarView extends ItemView {
     // Status filter row
     const statusRow = filterBar.createDiv({ cls: "pdf-enhancer-sb-status-row" });
     const statusOptions: Array<{ id: StatusFilter; label: string }> = [
-      { id: "all", label: "全部" },
-      { id: "unpacked", label: "未归档" },
-      { id: "commented", label: "有注释" },
+      { id: "all", label: "All" },
+      { id: "unpacked", label: "Unpacked" },
+      { id: "commented", label: "Commented" },
     ];
     for (const opt of statusOptions) {
       const pill = statusRow.createEl("button", {
@@ -262,13 +262,13 @@ export class PdfSidebarView extends ItemView {
       const batchBar = container.createDiv({ cls: "pdf-enhancer-sb-batch-bar" });
       batchBar.createSpan({
         cls: "pdf-enhancer-sb-batch-count",
-        text: `已选 ${this.selectedIds.size} 条`,
+        text: `${this.selectedIds.size} selected`,
       });
 
       const batchBtns = batchBar.createDiv({ cls: "pdf-enhancer-sb-batch-btns" });
       const selectAllBtn = batchBtns.createEl("button", {
         cls: "pdf-enhancer-sb-btn",
-        text: "全选当前",
+        text: "Select All",
       });
       selectAllBtn.addEventListener("click", () => {
         filtered.forEach((h) => this.selectedIds.add(h.id));
@@ -277,7 +277,7 @@ export class PdfSidebarView extends ItemView {
 
       const packBtn = batchBtns.createEl("button", {
         cls: "mod-cta pdf-enhancer-sb-btn",
-        text: "打包到卡片",
+        text: "Pack to Card",
       });
       packBtn.addEventListener("click", () => {
         const chosen = doc.highlights.filter((h) => this.selectedIds.has(h.id));
@@ -286,7 +286,7 @@ export class PdfSidebarView extends ItemView {
 
       const clearBtn = batchBtns.createEl("button", {
         cls: "pdf-enhancer-sb-btn",
-        text: "取消",
+        text: "Cancel",
       });
       clearBtn.addEventListener("click", () => {
         this.selectedIds.clear();
@@ -308,8 +308,8 @@ export class PdfSidebarView extends ItemView {
         cls: "pdf-enhancer-sb-list-empty",
         text:
           doc.highlights.length === 0
-            ? "在 PDF 中划词高亮（或按 1~5 / C）即可添加到此处"
-            : "当前筛选条件下没有匹配的高亮",
+            ? "Select text in the PDF (or press 1–5 / C) to create your first highlight."
+            : "No highlights match the current filter.",
       });
       return;
     }
@@ -369,8 +369,8 @@ export class PdfSidebarView extends ItemView {
       if (h.packedInto.length > 0) {
         const packedBadge = leftMeta.createEl("button", {
           cls: "pdf-enhancer-card-packed-badge",
-          text: `已归档 · ${h.packedInto.length}`,
-          attr: { title: `已归入：${h.packedInto.join(", ")}（点击跳转）` },
+          text: `Packed · ${h.packedInto.length}`,
+          attr: { title: `Packed into: ${h.packedInto.join(", ")} (click to jump)` },
         });
         packedBadge.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -382,8 +382,8 @@ export class PdfSidebarView extends ItemView {
 
       const snapBtn = rightActions.createEl("button", {
         cls: "pdf-enhancer-card-action-btn",
-        text: h.snapshotPath ? "重截" : "截图",
-        attr: { title: "从 PDF 画布截取高清原文/公式快照" },
+        text: h.snapshotPath ? "Resnap" : "Snap",
+        attr: { title: "Capture a crisp canvas snapshot for formulas or figures" },
       });
       snapBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -392,8 +392,8 @@ export class PdfSidebarView extends ItemView {
 
       const editQuoteBtn = rightActions.createEl("button", {
         cls: "pdf-enhancer-card-action-btn",
-        text: "改文",
-        attr: { title: "编辑摘录原文（支持 $LaTeX$ 公式）" },
+        text: "Edit",
+        attr: { title: "Edit extracted text (supports Markdown & $LaTeX$)" },
       });
       editQuoteBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -403,8 +403,8 @@ export class PdfSidebarView extends ItemView {
 
       const singlePackBtn = rightActions.createEl("button", {
         cls: "pdf-enhancer-card-action-btn",
-        text: "打包",
-        attr: { title: "归入已有笔记或新建主题卡片" },
+        text: "Pack",
+        attr: { title: "Pack into an existing note or new topic card" },
       });
       singlePackBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -414,7 +414,7 @@ export class PdfSidebarView extends ItemView {
       const delBtn = rightActions.createEl("button", {
         cls: "pdf-enhancer-card-action-btn is-danger",
         text: "×",
-        attr: { title: "删除该高亮" },
+        attr: { title: "Delete highlight" },
       });
       delBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -439,7 +439,7 @@ export class PdfSidebarView extends ItemView {
         const quoteEditWrap = card.createDiv({ cls: "pdf-enhancer-card-comment-wrap" });
         const qArea = quoteEditWrap.createEl("textarea", {
           cls: "pdf-enhancer-card-textarea",
-          placeholder: "编辑摘录原文，支持 Markdown 与 $LaTeX$ 公式 (Ctrl+Enter 保存)",
+          placeholder: "Edit quote text — supports Markdown & $LaTeX$ (Ctrl+Enter to save)",
         });
         qArea.value = h.text;
         qArea.rows = 3;
@@ -466,12 +466,12 @@ export class PdfSidebarView extends ItemView {
         });
 
         const qFooter = quoteEditWrap.createDiv({ cls: "pdf-enhancer-card-edit-footer" });
-        const qCancel = qFooter.createEl("button", { cls: "pdf-enhancer-sb-btn", text: "取消" });
+        const qCancel = qFooter.createEl("button", { cls: "pdf-enhancer-sb-btn", text: "Cancel" });
         qCancel.addEventListener("click", () => {
           this.editingQuoteId = null;
           this.render();
         });
-        const qSave = qFooter.createEl("button", { cls: "mod-cta pdf-enhancer-sb-btn", text: "保存原文" });
+        const qSave = qFooter.createEl("button", { cls: "mod-cta pdf-enhancer-sb-btn", text: "Save Text" });
         qSave.addEventListener("click", saveQuote);
 
         requestAnimationFrame(() => qArea.focus());
@@ -492,7 +492,7 @@ export class PdfSidebarView extends ItemView {
       if (isEditing) {
         const textarea = commentWrap.createEl("textarea", {
           cls: "pdf-enhancer-card-textarea",
-          placeholder: "写下你的思考与批注... (Ctrl+Enter 保存并返回 PDF, Esc 取消)",
+          placeholder: "Write your comment... (Ctrl+Enter to save & return to PDF, Esc to cancel)",
         });
         textarea.value = h.comment;
         textarea.rows = 3;
@@ -531,7 +531,7 @@ export class PdfSidebarView extends ItemView {
         });
         const cancelBtn = editFooter.createEl("button", {
           cls: "pdf-enhancer-sb-btn",
-          text: "取消",
+          text: "Cancel",
         });
         cancelBtn.addEventListener("click", () => {
           this.editingHighlightId = null;
@@ -540,13 +540,13 @@ export class PdfSidebarView extends ItemView {
 
         const saveBtn = editFooter.createEl("button", {
           cls: "mod-cta pdf-enhancer-sb-btn",
-          text: "保存",
+          text: "Save",
         });
         saveBtn.addEventListener("click", () => saveAndClose(false));
       } else if (h.comment.trim().length > 0) {
         const commentBox = commentWrap.createDiv({
           cls: "pdf-enhancer-card-comment",
-          attr: { title: "点击编辑注释（支持 Markdown 与 $LaTeX$）" },
+          attr: { title: "Click to edit comment (supports Markdown & $LaTeX$)" },
         });
         void MarkdownRenderer.render(
           this.app,
@@ -561,7 +561,7 @@ export class PdfSidebarView extends ItemView {
       } else {
         const addBtn = commentWrap.createEl("button", {
           cls: "pdf-enhancer-card-add-comment",
-          text: "+ 添加注释",
+          text: "+ Add comment",
         });
         addBtn.addEventListener("click", () => {
           this.focusHighlight(h.id, true);
@@ -576,7 +576,7 @@ export class PdfSidebarView extends ItemView {
   ): Promise<void> {
     const ctrl = this.plugin.getControllerByFingerprint(doc.fingerprint);
     if (!ctrl) {
-      new Notice("请先打开对应的 PDF 标签页");
+      new Notice("Please open the corresponding PDF tab first.");
       return;
     }
 
@@ -595,7 +595,7 @@ export class PdfSidebarView extends ItemView {
     }
 
     if (!png) {
-      new Notice("截取失败：请确认该 PDF 页面已完成渲染");
+      new Notice("Snapshot failed: please wait for the PDF page to finish rendering.");
       return;
     }
 
@@ -603,7 +603,7 @@ export class PdfSidebarView extends ItemView {
     this.plugin.store.updateHighlight(doc.fingerprint, highlight.id, {
       snapshotPath,
     });
-    new Notice("已保存选区高清快照");
+    new Notice("Snapshot saved.");
   }
 
   private openPackModal(doc: PdfAnnotationDocument, highlights: PdfHighlight[]): void {
@@ -629,7 +629,7 @@ export class PdfSidebarView extends ItemView {
     if (!this.activeFingerprint) return;
     const ctrl = this.plugin.getControllerByFingerprint(this.activeFingerprint);
     if (!ctrl) {
-      new Notice("请先打开对应的 PDF 标签页");
+      new Notice("Please open the corresponding PDF tab first.");
       return;
     }
 
@@ -673,6 +673,6 @@ export class PdfSidebarView extends ItemView {
       }
     }
 
-    new Notice("未找到已归档的目标笔记（可能已被删除）");
+    new Notice("Linked note not found (it may have been deleted).");
   }
 }

@@ -38,7 +38,7 @@ export class SelectionToolbar {
       btn.type = "button";
       btn.className = "pdf-enhancer-color-dot";
       btn.style.backgroundColor = color.hex;
-      btn.title = `${color.name} (快捷键 ${color.shortcutKey})`;
+      btn.title = `${color.name} (Key ${color.shortcutKey})`;
       btn.setAttribute("aria-label", color.name);
       setIcon(btn, color.icon);
       btn.addEventListener("mousedown", (e) => e.preventDefault());
@@ -57,8 +57,8 @@ export class SelectionToolbar {
     const commentBtn = document.createElement("button");
     commentBtn.type = "button";
     commentBtn.className = "pdf-enhancer-toolbar-action";
-    commentBtn.textContent = "注释";
-    commentBtn.title = "高亮并添加注释 (快捷键 C)";
+    commentBtn.textContent = "Comment";
+    commentBtn.title = "Highlight and add a comment (Key C)";
     commentBtn.addEventListener("mousedown", (e) => e.preventDefault());
     commentBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -70,8 +70,8 @@ export class SelectionToolbar {
     const snapBtn = document.createElement("button");
     snapBtn.type = "button";
     snapBtn.className = "pdf-enhancer-toolbar-action";
-    snapBtn.textContent = "截图";
-    snapBtn.title = "高亮并保存高清公式/原文快照";
+    snapBtn.textContent = "Snapshot";
+    snapBtn.title = "Highlight and capture a high-res canvas snapshot";
     snapBtn.addEventListener("mousedown", (e) => e.preventDefault());
     snapBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -126,8 +126,8 @@ export class SelectionToolbar {
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "pdf-enhancer-popover-delete";
-    delBtn.textContent = "删除";
-    delBtn.title = "删除该高亮";
+    delBtn.textContent = "Delete";
+    delBtn.title = "Delete this highlight";
     delBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.hide();
@@ -139,7 +139,7 @@ export class SelectionToolbar {
     // Comment textarea
     const textarea = document.createElement("textarea");
     textarea.className = "pdf-enhancer-popover-textarea";
-    textarea.placeholder = "添加注释... (Ctrl+Enter 保存, Esc 关闭)";
+    textarea.placeholder = "Add a comment... (Ctrl+Enter to save, Esc to close)";
     textarea.value = highlight.comment;
     textarea.rows = 3;
     textarea.addEventListener("keydown", (e) => {
@@ -167,7 +167,7 @@ export class SelectionToolbar {
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
     saveBtn.className = "mod-cta pdf-enhancer-popover-save";
-    saveBtn.textContent = "保存";
+    saveBtn.textContent = "Save";
     saveBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       callbacks.onSaveComment(highlight.id, textarea.value.trim());

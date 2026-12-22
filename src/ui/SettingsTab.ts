@@ -11,11 +11,11 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
 
-    containerEl.createEl("h2", { text: "PDF Enhancer 设置" });
+    containerEl.createEl("h2", { text: "PDF Enhancer Settings" });
 
     new Setting(containerEl)
-      .setName("启用 PDF 单键快捷键")
-      .setDesc("焦点在 PDF 阅读区时，支持按 1~5 快速高亮、H 默认色高亮、C 高亮并注释、Esc 退出高亮笔模式。")
+      .setName("Enable PDF single-key shortcuts")
+      .setDesc("When focused inside a PDF viewer, press 1–5 to highlight, H for active pen color, C to highlight & comment, and Esc to exit pen mode.")
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.enableSingleKeyShortcuts)
@@ -26,8 +26,8 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("默认开启双向滚动同步")
-      .setDesc("滚动 PDF 时自动平滑同步已打开的关联 Markdown 笔记位置（不抢占输入焦点）。")
+      .setName("Enable bidirectional scroll sync by default")
+      .setDesc("Smoothly sync open linked Markdown notes as you scroll through a PDF without stealing keyboard focus.")
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.enableScrollSync)
@@ -38,8 +38,8 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("滚动同步防抖延迟 (ms)")
-      .setDesc("PDF 滚动停止后多久触发 Markdown 跟随，建议 150 ~ 300ms。")
+      .setName("Scroll sync debounce (ms)")
+      .setDesc("Delay after scrolling stops before syncing open Markdown views (recommended: 150–300 ms).")
       .addSlider((slider) =>
         slider
           .setLimits(100, 500, 50)
@@ -52,13 +52,13 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("主题卡片导出模板")
-      .setDesc("批量打包高亮到 Markdown 笔记时使用的格式。")
+      .setName("Topic card export template")
+      .setDesc("Markdown format used when packing highlights into notes.")
       .addDropdown((dropdown) =>
         dropdown
-          .addOption("callout", "Obsidian Callout（推荐）")
-          .addOption("blockquote", "简洁引用块")
-          .addOption("bullet", "无序列表")
+          .addOption("callout", "Color-coded Callout (Recommended)")
+          .addOption("blockquote", "Clean Blockquote")
+          .addOption("bullet", "Bullet List")
           .setValue(this.plugin.settings.exportTemplate)
           .onChange(async (value) => {
             this.plugin.settings.exportTemplate = value as ExportTemplateStyle;
@@ -67,8 +67,8 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("新建主题卡片默认目录")
-      .setDesc("留空则创建在库根目录，例如：Notes/Cards")
+      .setName("Default folder for new topic cards")
+      .setDesc("Leave blank to create new cards in the vault root (e.g., Notes/Cards).")
       .addText((text) =>
         text
           .setPlaceholder("Notes/Cards")

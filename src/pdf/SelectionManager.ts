@@ -167,7 +167,7 @@ export class PdfLeafController {
     const lastId = this.undoStack.pop()!;
     const removed = this.plugin.store.removeHighlight(this.fingerprint, lastId);
     if (removed) {
-      new Notice("PDF Enhancer: 已撤销最近一次高亮");
+      new Notice("PDF Enhancer: Undid last highlight");
     }
     return removed;
   }
@@ -294,7 +294,7 @@ export class PdfLeafController {
     this.renderer.setActiveHighlight(highlight.id);
     this.renderer.flashHighlight(highlight.id);
     void this.plugin.focusHighlightInSidebar(highlight.id, false);
-    new Notice("PDF Enhancer: 已框选保存公式/图表区域快照");
+    new Notice("PDF Enhancer: Area snapshot saved");
   }
 
   private async createHighlightFromCapture(
@@ -384,7 +384,7 @@ export class PdfLeafController {
         },
         onSaveComment: (id, comment) => {
           this.plugin.store.updateHighlight(fp, id, { comment });
-          new Notice("PDF Enhancer: 注释已保存");
+          new Notice("PDF Enhancer: Comment saved");
         },
         onDelete: (id) => {
           this.plugin.store.removeHighlight(fp, id);
