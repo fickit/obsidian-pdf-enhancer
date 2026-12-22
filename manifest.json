@@ -1,0 +1,9 @@
+{
+  "id": "pdf-enhancer",
+  "name": "PDF Enhancer",
+  "version": "0.1.0",
+  "minAppVersion": "1.6.0",
+  "description": "Two-stage PDF highlighting, commenting, batch topic-card packing, keyboard highlighter pens, and smooth bidirectional sync for Obsidian.",
+  "author": "",
+  "isDesktopOnly": false
+}

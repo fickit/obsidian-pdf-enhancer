@@ -1,0 +1,43 @@
+export interface HighlightColor {
+  id: string;
+  name: string;
+  /** CSS hex or rgb color */
+  hex: string;
+  /** Shortcut digit 1-5 for quick single-key highlighting */
+  shortcutKey: string;
+}
+
+export type ExportTemplateStyle = "callout" | "blockquote" | "bullet";
+
+export interface PdfEnhancerSettings {
+  colors: HighlightColor[];
+  defaultColorId: string;
+  /** Enable single-key shortcuts (1-5, H, C, Esc) when focused inside a PDF viewer */
+  enableSingleKeyShortcuts: boolean;
+  /** Enable PDF -> Markdown scroll sync by default */
+  enableScrollSync: boolean;
+  /** Debounce delay (ms) for PDF scroll sync */
+  scrollSyncDebounceMs: number;
+  /** Export format when packing highlights into Markdown cards */
+  exportTemplate: ExportTemplateStyle;
+  /** Default folder when creating a new topic card (empty = vault root) */
+  defaultCardFolder: string;
+}
+
+export const DEFAULT_COLORS: HighlightColor[] = [
+  { id: "yellow", name: "重点", hex: "#ffd43b", shortcutKey: "1" },
+  { id: "green", name: "观点", hex: "#69db7c", shortcutKey: "2" },
+  { id: "blue", name: "概念", hex: "#74c0fc", shortcutKey: "3" },
+  { id: "pink", name: "存疑", hex: "#faa2c1", shortcutKey: "4" },
+  { id: "purple", name: "金句", hex: "#b197fc", shortcutKey: "5" },
+];
+
+export const DEFAULT_SETTINGS: PdfEnhancerSettings = {
+  colors: DEFAULT_COLORS,
+  defaultColorId: "yellow",
+  enableSingleKeyShortcuts: true,
+  enableScrollSync: true,
+  scrollSyncDebounceMs: 200,
+  exportTemplate: "callout",
+  defaultCardFolder: "",
+};

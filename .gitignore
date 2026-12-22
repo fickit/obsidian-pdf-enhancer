@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build outputs (release artifacts are attached via GitHub Releases, not committed)
+main.js
+main.js.map
+
+# Obsidian runtime & local vault data
+data.json
+.obsidian/
+store/
+
+# Environment & secrets
+.env
+.env.*
+
+# Editor & IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files & logs
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+npm-debug.log*

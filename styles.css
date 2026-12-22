@@ -1,0 +1,48 @@
+/* PDF Enhancer Styles */
+
+:root {
+  --pdf-enhancer-flash-bg: color-mix(in srgb, var(--interactive-accent) 28%, transparent);
+}
+
+/* Highlight overlay layer inside PDF pages */
+.pdf-enhancer-overlay-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.pdf-enhancer-highlight-rect {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 2px;
+  mix-blend-mode: multiply;
+  opacity: 0.38;
+  transition: opacity 0.15s ease, outline-color 0.15s ease;
+}
+
+.theme-dark .pdf-enhancer-highlight-rect {
+  mix-blend-mode: screen;
+  opacity: 0.32;
+}
+
+.pdf-enhancer-highlight-rect:hover,
+.pdf-enhancer-highlight-rect.is-active {
+  opacity: 0.55;
+  outline: 1.5px solid var(--interactive-accent);
+}
+
+/* Flash animation for bidirectional jump & scroll sync */
+@keyframes pdf-enhancer-flash {
+  0% {
+    background-color: var(--pdf-enhancer-flash-bg);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.pdf-enhancer-flash {
+  animation: pdf-enhancer-flash 1.2s ease-out;
+}
