@@ -24,31 +24,28 @@
 }
 
 .pdf-enhancer-highlight-rect:hover {
-  opacity: 0.32;
+  opacity: 0.30;
 }
 
 .pdf-enhancer-highlight-rect.is-active {
-  opacity: 0.38;
+  opacity: 0.28;
   z-index: 4;
 }
 
 @keyframes pdf-enhancer-pdf-pulse {
   0% {
-    opacity: 0.55;
+    opacity: 0.50;
   }
-  45% {
-    opacity: 0.18;
-  }
-  70% {
+  25% {
     opacity: 0.50;
   }
   100% {
-    opacity: 0.38;
+    opacity: 0.28;
   }
 }
 
 .pdf-enhancer-highlight-rect.pdf-enhancer-pdf-pulse {
-  animation: pdf-enhancer-pdf-pulse 1.1s ease-out;
+  animation: pdf-enhancer-pdf-pulse 1.5s ease-out;
 }
 
 /* Subtle corner indicator when a highlight has a comment */
@@ -371,24 +368,24 @@
 }
 
 .pdf-enhancer-card.is-active {
-  background: var(--background-modifier-hover);
-  border-left-width: 6px;
+  background: color-mix(in srgb, var(--hl-color, var(--interactive-accent)) 12%, var(--background-secondary));
+  border-left-width: 5px;
 }
 
 @keyframes pdf-enhancer-card-pulse {
   0% {
-    background: var(--background-modifier-active-hover, var(--background-modifier-hover));
+    background: color-mix(in srgb, var(--hl-color, var(--interactive-accent)) 32%, var(--background-secondary));
   }
-  50% {
-    background: var(--background-secondary);
+  25% {
+    background: color-mix(in srgb, var(--hl-color, var(--interactive-accent)) 32%, var(--background-secondary));
   }
   100% {
-    background: var(--background-modifier-hover);
+    background: color-mix(in srgb, var(--hl-color, var(--interactive-accent)) 12%, var(--background-secondary));
   }
 }
 
 .pdf-enhancer-card.pdf-enhancer-card-pulse {
-  animation: pdf-enhancer-card-pulse 1s ease-out;
+  animation: pdf-enhancer-card-pulse 1.5s ease-out;
 }
 
 .pdf-enhancer-card-header {

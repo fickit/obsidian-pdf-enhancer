@@ -325,7 +325,9 @@ export class PdfSidebarView extends ItemView {
         cls: `pdf-enhancer-card ${isChecked ? "is-checked" : ""} ${isActive ? "is-active" : ""}`,
         attr: { "data-highlight-id": h.id },
       });
-      card.style.borderLeftColor = color?.hex ?? "#ffd43b";
+      const hlHex = color?.hex ?? "#ffd43b";
+      card.style.borderLeftColor = hlHex;
+      card.style.setProperty("--hl-color", hlHex);
 
       // Card header: checkbox + page + color label + packed badge + quick actions
       const cardHeader = card.createDiv({ cls: "pdf-enhancer-card-header" });
@@ -626,14 +628,23 @@ export class PdfSidebarView extends ItemView {
       return;
     }
 
+    const alreadyRendered = Boolean(
+      ctrl.adapter.containerEl.querySelector(
+        `.pdf-enhancer-highlight-rect[data-highlight-id="${highlight.id}"]`
+      )
+    );
+
     ctrl.adapter.scrollToHighlight(highlight.page, highlight.id, highlight.rects);
     ctrl.renderer.setActiveHighlight(highlight.id);
-    // Flash immediately (if already rendered) and again after scroll settles
-    ctrl.renderer.flashHighlight(highlight.id);
-    setTimeout(() => {
-      ctrl.renderer.setActiveHighlight(highlight.id);
+
+    if (alreadyRendered) {
       ctrl.renderer.flashHighlight(highlight.id);
-    }, 220);
+    } else {
+      setTimeout(() => {
+        ctrl.renderer.setActiveHighlight(highlight.id);
+        ctrl.renderer.flashHighlight(highlight.id);
+      }, 200);
+    }
   }
 
   private async jumpToPackedMarkdown(highlight: PdfHighlight): Promise<void> {
