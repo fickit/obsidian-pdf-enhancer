@@ -49,6 +49,7 @@ export class PdfLeafController {
 
     // Render overlays on currently visible pages & whenever PDF.js re-renders a page
     this.renderer.renderAllVisiblePages(this.doc.highlights);
+    this.plugin.notifyPdfControllerReady(this);
 
     const offPageRender = this.adapter.onPageRendered(({ pageNumber, pageEl }) => {
       if (!this.doc) return;
@@ -197,11 +198,15 @@ export class PdfLeafController {
     this.renderer.flashHighlight(highlight.id);
 
     if (openComment) {
-      this.openHighlightPopover(highlight, anchorRect, true);
+      // Open sidebar and immediately focus inline comment box (seamless keyboard loop)
+      void this.plugin.focusHighlightInSidebar(highlight.id, true);
+    } else {
+      this.plugin.focusHighlightInSidebarIfOpen(highlight.id);
     }
   }
 
   private handleHighlightClick(highlight: PdfHighlight, evt: MouseEvent): void {
+    this.plugin.focusHighlightInSidebarIfOpen(highlight.id);
     const target = evt.currentTarget as HTMLElement | null;
     const rect = target?.getBoundingClientRect() ?? new DOMRect(evt.clientX, evt.clientY, 1, 1);
     this.openHighlightPopover(highlight, rect, false);

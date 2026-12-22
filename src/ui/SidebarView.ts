@@ -1,0 +1,507 @@
+import { ItemView, Notice, TFile, WorkspaceLeaf } from "obsidian";
+import { sortHighlights } from "../export/CardPacker";
+import type PdfEnhancerPlugin from "../main";
+import { PdfAnnotationDocument, PdfHighlight } from "../types/annotation";
+import { PackModal } from "./PackModal";
+
+export const VIEW_TYPE_PDF_ENHANCER_SIDEBAR = "pdf-enhancer-sidebar";
+
+type StatusFilter = "all" | "unpacked" | "commented";
+
+/**
+ * Companion right-sidebar view for the active PDF:
+ * - Lists all highlights & comments sorted by page/position
+ * - Supports instant search, color filter, status filter
+ * - Inline comment editing (Ctrl+Enter saves & returns focus to PDF)
+ * - Multi-select batch packing into existing notes or new topic cards
+ */
+export class PdfSidebarView extends ItemView {
+  private activeFingerprint: string | null = null;
+  private activePdfPath: string | null = null;
+  private searchQuery = "";
+  private colorFilter: string | null = null;
+  private statusFilter: StatusFilter = "all";
+  private selectedIds = new Set<string>();
+  private editingHighlightId: string | null = null;
+  private offStoreChange: (() => void) | null = null;
+
+  constructor(leaf: WorkspaceLeaf, private readonly plugin: PdfEnhancerPlugin) {
+    super(leaf);
+  }
+
+  getViewType(): string {
+    return VIEW_TYPE_PDF_ENHANCER_SIDEBAR;
+  }
+
+  getDisplayText(): string {
+    return "PDF 高亮与注释";
+  }
+
+  getIcon(): string {
+    return "highlighter";
+  }
+
+  async onOpen(): Promise<void> {
+    this.containerEl.addClass("pdf-enhancer-sidebar-root");
+    this.offStoreChange = this.plugin.store.onChange((fp) => {
+      if (fp === this.activeFingerprint && !this.editingHighlightId) {
+        this.render();
+      }
+    });
+
+    const activeCtrl = this.plugin.getLastActivePdfController();
+    if (activeCtrl?.currentFingerprint && activeCtrl.adapter.file) {
+      this.activeFingerprint = activeCtrl.currentFingerprint;
+      this.activePdfPath = activeCtrl.adapter.file.path;
+    }
+
+    this.render();
+  }
+
+  async onClose(): Promise<void> {
+    if (this.offStoreChange) {
+      this.offStoreChange();
+      this.offStoreChange = null;
+    }
+    this.contentEl.empty();
+  }
+
+  setActivePdf(fingerprint: string | null, pdfPath: string | null): void {
+    if (
+      this.activeFingerprint === fingerprint &&
+      this.activePdfPath === pdfPath
+    ) {
+      return;
+    }
+    this.activeFingerprint = fingerprint;
+    this.activePdfPath = pdfPath;
+    this.selectedIds.clear();
+    this.editingHighlightId = null;
+    this.render();
+  }
+
+  focusHighlight(highlightId: string, editComment = false): void {
+    if (editComment) {
+      this.editingHighlightId = highlightId;
+    }
+    this.render();
+
+    requestAnimationFrame(() => {
+      const cardEl = this.contentEl.querySelector<HTMLElement>(
+        `.pdf-enhancer-card[data-highlight-id="${highlightId}"]`
+      );
+      if (!cardEl) return;
+
+      cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      cardEl.classList.remove("pdf-enhancer-flash");
+      void cardEl.offsetWidth;
+      cardEl.classList.add("pdf-enhancer-flash");
+
+      if (editComment) {
+        const textarea = cardEl.querySelector<HTMLTextAreaElement>(
+          ".pdf-enhancer-card-textarea"
+        );
+        if (textarea) {
+          textarea.focus();
+          textarea.selectionStart = textarea.value.length;
+          textarea.selectionEnd = textarea.value.length;
+        }
+      }
+    });
+  }
+
+  private getCurrentDocument(): PdfAnnotationDocument | null {
+    if (!this.activeFingerprint) return null;
+    return this.plugin.store.getCachedDocument(this.activeFingerprint) ?? null;
+  }
+
+  private getFilteredHighlights(doc: PdfAnnotationDocument): PdfHighlight[] {
+    const q = this.searchQuery.trim().toLowerCase();
+    const filtered = doc.highlights.filter((h) => {
+      if (this.colorFilter && h.colorId !== this.colorFilter) return false;
+      if (this.statusFilter === "unpacked" && h.packedInto.length > 0) return false;
+      if (this.statusFilter === "commented" && h.comment.trim().length === 0) return false;
+      if (q) {
+        const inText = h.text.toLowerCase().includes(q);
+        const inComment = h.comment.toLowerCase().includes(q);
+        if (!inText && !inComment) return false;
+      }
+      return true;
+    });
+    return sortHighlights(filtered);
+  }
+
+  render(): void {
+    const container = this.contentEl;
+    container.empty();
+    container.addClass("pdf-enhancer-sidebar");
+
+    const doc = this.getCurrentDocument();
+    if (!doc || !this.activePdfPath) {
+      const empty = container.createDiv({ cls: "pdf-enhancer-sidebar-empty" });
+      empty.createEl("div", {
+        cls: "pdf-enhancer-empty-title",
+        text: "未检测到打开的 PDF",
+      });
+      empty.createEl("div", {
+        cls: "pdf-enhancer-empty-desc",
+        text: "打开任意 PDF 文档并划词高亮，这里会自动展示你的所有高亮与注释。",
+      });
+      return;
+    }
+
+    const pdfName = this.activePdfPath.split("/").pop() ?? this.activePdfPath;
+    const filtered = this.getFilteredHighlights(doc);
+
+    // 1. Header
+    const header = container.createDiv({ cls: "pdf-enhancer-sb-header" });
+    const titleWrap = header.createDiv({ cls: "pdf-enhancer-sb-title-wrap" });
+    titleWrap.createDiv({
+      cls: "pdf-enhancer-sb-filename",
+      text: pdfName,
+      attr: { title: this.activePdfPath },
+    });
+    titleWrap.createSpan({
+      cls: "pdf-enhancer-sb-count",
+      text: `${doc.highlights.length} 条`,
+    });
+
+    const headerActions = header.createDiv({ cls: "pdf-enhancer-sb-actions" });
+    const exportBtn = headerActions.createEl("button", {
+      cls: "pdf-enhancer-sb-btn",
+      text: "导出全部",
+      attr: { title: "将当前 PDF 所有高亮与注释导出为 Markdown" },
+    });
+    exportBtn.addEventListener("click", () => {
+      void this.plugin.cardPacker.exportAllToMarkdown(doc);
+    });
+
+    // 2. Filter bar
+    const filterBar = container.createDiv({ cls: "pdf-enhancer-sb-filters" });
+    const searchInput = filterBar.createEl("input", {
+      type: "search",
+      cls: "pdf-enhancer-sb-search",
+      placeholder: "搜索高亮原文或注释...",
+      value: this.searchQuery,
+    });
+    searchInput.addEventListener("input", () => {
+      this.searchQuery = searchInput.value;
+      this.renderCardList(listEl, doc);
+    });
+
+    // Color dots row
+    const colorRow = filterBar.createDiv({ cls: "pdf-enhancer-sb-color-row" });
+    const allColorBtn = colorRow.createEl("button", {
+      cls: `pdf-enhancer-sb-pill ${this.colorFilter === null ? "is-active" : ""}`,
+      text: "全部色",
+    });
+    allColorBtn.addEventListener("click", () => {
+      this.colorFilter = null;
+      this.render();
+    });
+
+    for (const c of this.plugin.settings.colors) {
+      const dot = colorRow.createEl("button", {
+        cls: `pdf-enhancer-color-dot ${this.colorFilter === c.id ? "is-selected" : ""}`,
+        attr: { title: c.name },
+      });
+      dot.style.backgroundColor = c.hex;
+      dot.addEventListener("click", () => {
+        this.colorFilter = this.colorFilter === c.id ? null : c.id;
+        this.render();
+      });
+    }
+
+    // Status filter row
+    const statusRow = filterBar.createDiv({ cls: "pdf-enhancer-sb-status-row" });
+    const statusOptions: Array<{ id: StatusFilter; label: string }> = [
+      { id: "all", label: "全部" },
+      { id: "unpacked", label: "未归档" },
+      { id: "commented", label: "有注释" },
+    ];
+    for (const opt of statusOptions) {
+      const pill = statusRow.createEl("button", {
+        cls: `pdf-enhancer-sb-pill ${this.statusFilter === opt.id ? "is-active" : ""}`,
+        text: opt.label,
+      });
+      pill.addEventListener("click", () => {
+        this.statusFilter = opt.id;
+        this.render();
+      });
+    }
+
+    // 3. Batch selection bar (shown whenever >= 1 highlight is checked)
+    if (this.selectedIds.size > 0) {
+      const batchBar = container.createDiv({ cls: "pdf-enhancer-sb-batch-bar" });
+      batchBar.createSpan({
+        cls: "pdf-enhancer-sb-batch-count",
+        text: `已选 ${this.selectedIds.size} 条`,
+      });
+
+      const batchBtns = batchBar.createDiv({ cls: "pdf-enhancer-sb-batch-btns" });
+      const selectAllBtn = batchBtns.createEl("button", {
+        cls: "pdf-enhancer-sb-btn",
+        text: "全选当前",
+      });
+      selectAllBtn.addEventListener("click", () => {
+        filtered.forEach((h) => this.selectedIds.add(h.id));
+        this.render();
+      });
+
+      const packBtn = batchBtns.createEl("button", {
+        cls: "mod-cta pdf-enhancer-sb-btn",
+        text: "打包到卡片",
+      });
+      packBtn.addEventListener("click", () => {
+        const chosen = doc.highlights.filter((h) => this.selectedIds.has(h.id));
+        this.openPackModal(doc, chosen);
+      });
+
+      const clearBtn = batchBtns.createEl("button", {
+        cls: "pdf-enhancer-sb-btn",
+        text: "取消",
+      });
+      clearBtn.addEventListener("click", () => {
+        this.selectedIds.clear();
+        this.render();
+      });
+    }
+
+    // 4. Card list
+    const listEl = container.createDiv({ cls: "pdf-enhancer-sb-list" });
+    this.renderCardList(listEl, doc);
+  }
+
+  private renderCardList(listEl: HTMLElement, doc: PdfAnnotationDocument): void {
+    listEl.empty();
+    const items = this.getFilteredHighlights(doc);
+
+    if (items.length === 0) {
+      listEl.createDiv({
+        cls: "pdf-enhancer-sb-list-empty",
+        text:
+          doc.highlights.length === 0
+            ? "在 PDF 中划词高亮（或按 1~5 / C）即可添加到此处"
+            : "当前筛选条件下没有匹配的高亮",
+      });
+      return;
+    }
+
+    const colorMap = new Map(this.plugin.settings.colors.map((c) => [c.id, c]));
+
+    for (const h of items) {
+      const color = colorMap.get(h.colorId);
+      const isChecked = this.selectedIds.has(h.id);
+      const isEditing = this.editingHighlightId === h.id;
+
+      const card = listEl.createDiv({
+        cls: `pdf-enhancer-card ${isChecked ? "is-checked" : ""}`,
+        attr: { "data-highlight-id": h.id },
+      });
+      card.style.borderLeftColor = color?.hex ?? "#ffd43b";
+
+      // Card header: checkbox + page + color label + packed badge + quick actions
+      const cardHeader = card.createDiv({ cls: "pdf-enhancer-card-header" });
+
+      const leftMeta = cardHeader.createDiv({ cls: "pdf-enhancer-card-meta" });
+      const checkbox = leftMeta.createEl("input", {
+        type: "checkbox",
+        cls: "pdf-enhancer-card-checkbox",
+      });
+      checkbox.checked = isChecked;
+      checkbox.addEventListener("click", (e) => e.stopPropagation());
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) {
+          this.selectedIds.add(h.id);
+        } else {
+          this.selectedIds.delete(h.id);
+        }
+        this.render();
+      });
+
+      const pageBadge = leftMeta.createSpan({
+        cls: "pdf-enhancer-card-page",
+        text: `p.${h.page}`,
+      });
+      pageBadge.addEventListener("click", () => this.jumpToPdfHighlight(h));
+
+      if (color) {
+        leftMeta.createSpan({
+          cls: "pdf-enhancer-card-color-name",
+          text: color.name,
+        });
+      }
+
+      if (h.packedInto.length > 0) {
+        const packedBadge = leftMeta.createEl("button", {
+          cls: "pdf-enhancer-card-packed-badge",
+          text: `已归档 · ${h.packedInto.length}`,
+          attr: { title: `已归入：${h.packedInto.join(", ")}（点击跳转）` },
+        });
+        packedBadge.addEventListener("click", (e) => {
+          e.stopPropagation();
+          void this.jumpToPackedMarkdown(h);
+        });
+      }
+
+      const rightActions = cardHeader.createDiv({ cls: "pdf-enhancer-card-actions" });
+      const singlePackBtn = rightActions.createEl("button", {
+        cls: "pdf-enhancer-card-action-btn",
+        text: "打包",
+        attr: { title: "归入已有笔记或新建主题卡片" },
+      });
+      singlePackBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.openPackModal(doc, [h]);
+      });
+
+      const delBtn = rightActions.createEl("button", {
+        cls: "pdf-enhancer-card-action-btn is-danger",
+        text: "×",
+        attr: { title: "删除该高亮" },
+      });
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.selectedIds.delete(h.id);
+        this.plugin.store.removeHighlight(doc.fingerprint, h.id);
+      });
+
+      // Quote text (click jumps to PDF)
+      const quoteEl = card.createDiv({
+        cls: "pdf-enhancer-card-quote",
+        text: h.text,
+      });
+      quoteEl.addEventListener("click", () => this.jumpToPdfHighlight(h));
+
+      // Comment section
+      const commentWrap = card.createDiv({ cls: "pdf-enhancer-card-comment-wrap" });
+      if (isEditing) {
+        const textarea = commentWrap.createEl("textarea", {
+          cls: "pdf-enhancer-card-textarea",
+          placeholder: "写下你的思考与批注... (Ctrl+Enter 保存并返回 PDF, Esc 取消)",
+        });
+        textarea.value = h.comment;
+        textarea.rows = 3;
+
+        const saveAndClose = (returnFocusToPdf: boolean) => {
+          const nextComment = textarea.value.trim();
+          this.editingHighlightId = null;
+          if (nextComment !== h.comment) {
+            this.plugin.store.updateHighlight(doc.fingerprint, h.id, {
+              comment: nextComment,
+            });
+          } else {
+            this.render();
+          }
+          if (returnFocusToPdf) {
+            const ctrl = this.plugin.getControllerByFingerprint(doc.fingerprint);
+            if (ctrl) {
+              this.app.workspace.setActiveLeaf(ctrl.leaf, { focus: true });
+            }
+          }
+        };
+
+        textarea.addEventListener("keydown", (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+            e.preventDefault();
+            saveAndClose(true);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            this.editingHighlightId = null;
+            this.render();
+          }
+        });
+
+        const editFooter = commentWrap.createDiv({
+          cls: "pdf-enhancer-card-edit-footer",
+        });
+        const cancelBtn = editFooter.createEl("button", {
+          cls: "pdf-enhancer-sb-btn",
+          text: "取消",
+        });
+        cancelBtn.addEventListener("click", () => {
+          this.editingHighlightId = null;
+          this.render();
+        });
+
+        const saveBtn = editFooter.createEl("button", {
+          cls: "mod-cta pdf-enhancer-sb-btn",
+          text: "保存",
+        });
+        saveBtn.addEventListener("click", () => saveAndClose(false));
+      } else if (h.comment.trim().length > 0) {
+        const commentBox = commentWrap.createDiv({
+          cls: "pdf-enhancer-card-comment",
+          text: h.comment,
+          attr: { title: "点击编辑注释" },
+        });
+        commentBox.addEventListener("click", () => {
+          this.focusHighlight(h.id, true);
+        });
+      } else {
+        const addBtn = commentWrap.createEl("button", {
+          cls: "pdf-enhancer-card-add-comment",
+          text: "+ 添加注释",
+        });
+        addBtn.addEventListener("click", () => {
+          this.focusHighlight(h.id, true);
+        });
+      }
+    }
+  }
+
+  private openPackModal(doc: PdfAnnotationDocument, highlights: PdfHighlight[]): void {
+    if (highlights.length === 0) return;
+    new PackModal(
+      this.app,
+      this.plugin.cardPacker,
+      highlights,
+      doc.pdfPath,
+      doc.fingerprint,
+      this.plugin.settings.defaultCardFolder,
+      () => {
+        this.selectedIds.clear();
+        this.render();
+      }
+    ).open();
+  }
+
+  private jumpToPdfHighlight(highlight: PdfHighlight): void {
+    if (!this.activeFingerprint) return;
+    const ctrl = this.plugin.getControllerByFingerprint(this.activeFingerprint);
+    if (!ctrl) {
+      new Notice("请先打开对应的 PDF 标签页");
+      return;
+    }
+    ctrl.adapter.scrollToPage(highlight.page);
+    ctrl.renderer.setActiveHighlight(highlight.id);
+    // Delay flash slightly in case PDF.js needs a frame to scroll & render the target page
+    setTimeout(() => {
+      ctrl.renderer.flashHighlight(highlight.id);
+    }, 120);
+  }
+
+  private async jumpToPackedMarkdown(highlight: PdfHighlight): Promise<void> {
+    const locations = this.plugin.backlinkIndex.getLocations(highlight.id);
+    if (locations.length > 0) {
+      const target = locations[0];
+      const file = this.app.vault.getAbstractFileByPath(target.mdPath);
+      if (file instanceof TFile) {
+        await this.plugin.cardPacker.openAndFlashLine(file, target.startLine);
+        return;
+      }
+    }
+
+    // Fallback to stored packedInto path
+    const fallbackPath = highlight.packedInto[0];
+    if (fallbackPath) {
+      const file = this.app.vault.getAbstractFileByPath(fallbackPath);
+      if (file instanceof TFile) {
+        await this.plugin.cardPacker.openAndFlashLine(file, 0);
+        return;
+      }
+    }
+
+    new Notice("未找到已归档的目标笔记（可能已被删除）");
+  }
+}

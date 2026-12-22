@@ -64,6 +64,10 @@ export class AnnotationStore {
     return this.pathIndex[pdfPath];
   }
 
+  getCachedDocument(fingerprint: string): PdfAnnotationDocument | undefined {
+    return this.cache.get(fingerprint);
+  }
+
   async loadDocument(
     fingerprint: string,
     pdfPath: string

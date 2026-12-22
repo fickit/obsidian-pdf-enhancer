@@ -1,4 +1,5 @@
 import { Notice, Plugin, TFile, WorkspaceLeaf } from "obsidian";
+import { CardPacker } from "./export/CardPacker";
 import { PdfViewerAdapter } from "./pdf/PdfViewerAdapter";
 import { PdfLeafController } from "./pdf/SelectionManager";
 import { ShortcutManager } from "./shortcuts/ShortcutManager";
@@ -8,11 +9,16 @@ import { DEFAULT_SETTINGS, PdfEnhancerSettings } from "./types/settings";
 import { ActivePenState } from "./types/sync";
 import { SelectionToolbar } from "./ui/SelectionToolbar";
 import { PdfEnhancerSettingTab } from "./ui/SettingsTab";
+import {
+  PdfSidebarView,
+  VIEW_TYPE_PDF_ENHANCER_SIDEBAR,
+} from "./ui/SidebarView";
 
 export default class PdfEnhancerPlugin extends Plugin {
   settings: PdfEnhancerSettings = DEFAULT_SETTINGS;
   store!: AnnotationStore;
   backlinkIndex!: BacklinkIndex;
+  cardPacker!: CardPacker;
   penState: ActivePenState = {
     enabled: false,
     colorId: DEFAULT_SETTINGS.defaultColorId,
@@ -20,7 +26,11 @@ export default class PdfEnhancerPlugin extends Plugin {
 
   private toolbar!: SelectionToolbar;
   private shortcutManager!: ShortcutManager;
-  private controllers = new Map<WorkspaceLeaf, { filePath: string; controller: PdfLeafController }>();
+  private controllers = new Map<
+    WorkspaceLeaf,
+    { filePath: string; controller: PdfLeafController }
+  >();
+  private lastActivePdfLeaf: WorkspaceLeaf | null = null;
   private statusBarEl: HTMLElement | null = null;
 
   async onload(): Promise<void> {
@@ -31,7 +41,17 @@ export default class PdfEnhancerPlugin extends Plugin {
     await this.store.initialize();
 
     this.backlinkIndex = new BacklinkIndex(this.app);
+    this.cardPacker = new CardPacker(this.app, this);
     this.toolbar = new SelectionToolbar();
+
+    this.registerView(
+      VIEW_TYPE_PDF_ENHANCER_SIDEBAR,
+      (leaf) => new PdfSidebarView(leaf, this)
+    );
+
+    this.addRibbonIcon("highlighter", "打开 PDF 高亮与注释侧边栏", () => {
+      void this.activateSidebar();
+    });
 
     this.statusBarEl = this.addStatusBarItem();
     this.statusBarEl.addClass("pdf-enhancer-status-bar");
@@ -67,9 +87,15 @@ export default class PdfEnhancerPlugin extends Plugin {
     );
 
     this.registerEvent(
-      this.app.workspace.on("active-leaf-change", () => {
+      this.app.workspace.on("active-leaf-change", (leaf) => {
         this.toolbar.hide();
         this.syncOpenPdfLeaves();
+
+        if (leaf && this.controllers.has(leaf)) {
+          this.lastActivePdfLeaf = leaf;
+          const ctrl = this.controllers.get(leaf)!.controller;
+          this.syncSidebarToController(ctrl);
+        }
       })
     );
 
@@ -136,6 +162,98 @@ export default class PdfEnhancerPlugin extends Plugin {
     return null;
   }
 
+  getLastActivePdfController(): PdfLeafController | null {
+    const active = this.getActivePdfController();
+    if (active) return active;
+
+    if (this.lastActivePdfLeaf && this.controllers.has(this.lastActivePdfLeaf)) {
+      return this.controllers.get(this.lastActivePdfLeaf)!.controller;
+    }
+
+    const first = this.controllers.values().next().value;
+    return first ? first.controller : null;
+  }
+
+  getControllerByFingerprint(fingerprint: string): PdfLeafController | null {
+    for (const entry of this.controllers.values()) {
+      if (entry.controller.currentFingerprint === fingerprint) {
+        return entry.controller;
+      }
+    }
+    return null;
+  }
+
+  notifyPdfControllerReady(controller: PdfLeafController): void {
+    const activeLeaf = this.app.workspace.activeLeaf;
+    if (
+      activeLeaf === controller.leaf ||
+      !this.lastActivePdfLeaf ||
+      !this.controllers.has(this.lastActivePdfLeaf)
+    ) {
+      this.lastActivePdfLeaf = controller.leaf;
+      this.syncSidebarToController(controller);
+    }
+  }
+
+  async activateSidebar(): Promise<PdfSidebarView | null> {
+    const existing = this.app.workspace.getLeavesOfType(
+      VIEW_TYPE_PDF_ENHANCER_SIDEBAR
+    );
+    let leaf: WorkspaceLeaf | null = existing[0] ?? null;
+
+    if (!leaf) {
+      leaf = this.app.workspace.getRightLeaf(false);
+      if (!leaf) return null;
+      await leaf.setViewState({
+        type: VIEW_TYPE_PDF_ENHANCER_SIDEBAR,
+        active: true,
+      });
+    }
+
+    this.app.workspace.revealLeaf(leaf);
+    const view = leaf.view;
+    if (view instanceof PdfSidebarView) {
+      const ctrl = this.getLastActivePdfController();
+      if (ctrl) {
+        this.syncSidebarToController(ctrl);
+      }
+      return view;
+    }
+    return null;
+  }
+
+  async focusHighlightInSidebar(
+    highlightId: string,
+    editComment: boolean
+  ): Promise<void> {
+    const sidebar = await this.activateSidebar();
+    sidebar?.focusHighlight(highlightId, editComment);
+  }
+
+  focusHighlightInSidebarIfOpen(highlightId: string): void {
+    const leaves = this.app.workspace.getLeavesOfType(
+      VIEW_TYPE_PDF_ENHANCER_SIDEBAR
+    );
+    for (const leaf of leaves) {
+      if (leaf.view instanceof PdfSidebarView) {
+        leaf.view.focusHighlight(highlightId, false);
+      }
+    }
+  }
+
+  private syncSidebarToController(controller: PdfLeafController): void {
+    const fp = controller.currentFingerprint;
+    const path = controller.adapter.file?.path ?? null;
+    const leaves = this.app.workspace.getLeavesOfType(
+      VIEW_TYPE_PDF_ENHANCER_SIDEBAR
+    );
+    for (const leaf of leaves) {
+      if (leaf.view instanceof PdfSidebarView) {
+        leaf.view.setActivePdf(fp, path);
+      }
+    }
+  }
+
   private syncOpenPdfLeaves(): void {
     const openPdfLeaves = new Set<WorkspaceLeaf>();
     this.app.workspace.iterateAllLeaves((leaf) => {
@@ -149,6 +267,9 @@ export default class PdfEnhancerPlugin extends Plugin {
       if (!openPdfLeaves.has(leaf)) {
         entry.controller.destroy();
         this.controllers.delete(leaf);
+        if (this.lastActivePdfLeaf === leaf) {
+          this.lastActivePdfLeaf = null;
+        }
       }
     }
 
@@ -168,6 +289,17 @@ export default class PdfEnhancerPlugin extends Plugin {
       const controller = new PdfLeafController(leaf, this, this.toolbar);
       this.controllers.set(leaf, { filePath, controller });
       void controller.initialize();
+    }
+
+    if (this.controllers.size === 0) {
+      const leaves = this.app.workspace.getLeavesOfType(
+        VIEW_TYPE_PDF_ENHANCER_SIDEBAR
+      );
+      for (const leaf of leaves) {
+        if (leaf.view instanceof PdfSidebarView) {
+          leaf.view.setActivePdf(null, null);
+        }
+      }
     }
   }
 
@@ -189,6 +321,14 @@ export default class PdfEnhancerPlugin extends Plugin {
   }
 
   private registerBaseCommands(): void {
+    this.addCommand({
+      id: "open-pdf-sidebar",
+      name: "打开 PDF 高亮与注释侧边栏",
+      callback: () => {
+        void this.activateSidebar();
+      },
+    });
+
     this.addCommand({
       id: "toggle-scroll-sync",
       name: "切换 PDF ↔ Markdown 双向滚动同步",

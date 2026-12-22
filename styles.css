@@ -192,3 +192,383 @@
 .pdf-enhancer-flash {
   animation: pdf-enhancer-flash 1.2s ease-out;
 }
+
+/* ==================== Milestone 2: Sidebar View ==================== */
+.pdf-enhancer-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 10px 12px;
+  gap: 10px;
+}
+
+.pdf-enhancer-sidebar-empty {
+  margin: auto;
+  text-align: center;
+  padding: 24px 16px;
+  color: var(--text-muted);
+}
+
+.pdf-enhancer-empty-title {
+  font-size: var(--font-ui-medium);
+  font-weight: 600;
+  color: var(--text-normal);
+  margin-bottom: 6px;
+}
+
+.pdf-enhancer-empty-desc {
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+}
+
+.pdf-enhancer-sb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pdf-enhancer-sb-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pdf-enhancer-sb-filename {
+  font-weight: 600;
+  font-size: var(--font-ui-small);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdf-enhancer-sb-count {
+  flex-shrink: 0;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  background: var(--background-modifier-hover);
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+
+.pdf-enhancer-sb-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pdf-enhancer-sb-btn {
+  padding: 3px 8px;
+  font-size: var(--font-ui-smaller);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.pdf-enhancer-sb-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pdf-enhancer-sb-search {
+  width: 100%;
+  font-size: var(--font-ui-small);
+}
+
+.pdf-enhancer-sb-color-row,
+.pdf-enhancer-sb-status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pdf-enhancer-sb-pill {
+  padding: 2px 8px;
+  font-size: var(--font-ui-smaller);
+  border-radius: 12px;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.pdf-enhancer-sb-pill.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.pdf-enhancer-sb-batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--interactive-accent) 14%, var(--background-secondary));
+  border: 1px solid color-mix(in srgb, var(--interactive-accent) 35%, transparent);
+}
+
+.pdf-enhancer-sb-batch-count {
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+}
+
+.pdf-enhancer-sb-batch-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.pdf-enhancer-sb-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.pdf-enhancer-sb-list-empty {
+  text-align: center;
+  padding: 24px 12px;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.pdf-enhancer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-left: 4px solid var(--interactive-accent);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pdf-enhancer-card.is-checked {
+  border-color: var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 8%, var(--background-secondary));
+}
+
+.pdf-enhancer-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pdf-enhancer-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pdf-enhancer-card-checkbox {
+  margin: 0;
+  cursor: pointer;
+}
+
+.pdf-enhancer-card-page {
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  color: var(--text-accent);
+  cursor: pointer;
+}
+
+.pdf-enhancer-card-page:hover {
+  text-decoration: underline;
+}
+
+.pdf-enhancer-card-color-name {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.pdf-enhancer-card-packed-badge {
+  padding: 1px 6px;
+  font-size: 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-green) 20%, transparent);
+  color: var(--text-normal);
+  cursor: pointer;
+}
+
+.pdf-enhancer-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pdf-enhancer-card-action-btn {
+  padding: 1px 6px;
+  font-size: var(--font-ui-smaller);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pdf-enhancer-card-action-btn.is-danger {
+  color: var(--text-error);
+}
+
+.pdf-enhancer-card-quote {
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+  color: var(--text-normal);
+  cursor: pointer;
+  word-break: break-word;
+}
+
+.pdf-enhancer-card-comment-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pdf-enhancer-card-comment {
+  font-size: var(--font-ui-small);
+  line-height: 1.45;
+  color: var(--text-normal);
+  background: var(--background-primary);
+  border-left: 2px solid var(--interactive-accent);
+  padding: 6px 8px;
+  border-radius: 0 4px 4px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  cursor: text;
+}
+
+.pdf-enhancer-card-add-comment {
+  align-self: flex-start;
+  padding: 2px 6px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.pdf-enhancer-card-add-comment:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+.pdf-enhancer-card-textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 60px;
+  font-size: var(--font-ui-small);
+  line-height: 1.45;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--background-primary);
+  border: 1px solid var(--interactive-accent);
+}
+
+.pdf-enhancer-card-edit-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* ==================== Milestone 2: Pack Modal ==================== */
+.pdf-enhancer-pack-modal h3 {
+  margin-top: 0;
+  margin-bottom: 4px;
+}
+
+.pdf-enhancer-pack-summary {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.pdf-enhancer-pack-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.pdf-enhancer-pack-tab {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.pdf-enhancer-pack-tab.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.pdf-enhancer-pack-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pdf-enhancer-pack-label {
+  font-size: var(--font-ui-small);
+  font-weight: 500;
+}
+
+.pdf-enhancer-pack-input,
+.pdf-enhancer-pack-select {
+  width: 100%;
+}
+
+.pdf-enhancer-pack-note-list {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pdf-enhancer-pack-note-item {
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pdf-enhancer-pack-note-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.pdf-enhancer-pack-note-item.is-selected {
+  background: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
+}
+
+.pdf-enhancer-pack-note-title {
+  font-size: var(--font-ui-small);
+  font-weight: 500;
+}
+
+.pdf-enhancer-pack-note-path {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.pdf-enhancer-pack-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.pdf-enhancer-pack-heading-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pdf-enhancer-pack-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
