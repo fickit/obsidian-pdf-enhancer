@@ -29,8 +29,154 @@
 
 .pdf-enhancer-highlight-rect:hover,
 .pdf-enhancer-highlight-rect.is-active {
-  opacity: 0.55;
+  opacity: 0.56;
   outline: 1.5px solid var(--interactive-accent);
+}
+
+/* Subtle corner indicator when a highlight has a comment */
+.pdf-enhancer-highlight-rect.has-comment::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--background-primary);
+}
+
+/* Floating selection toolbar */
+.pdf-enhancer-floating-toolbar {
+  position: fixed;
+  z-index: var(--layer-popover, 30);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background-color: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-s);
+}
+
+.pdf-enhancer-color-dot {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.pdf-enhancer-color-dot:hover {
+  transform: scale(1.16);
+}
+
+.pdf-enhancer-color-dot.is-selected {
+  box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 3.5px var(--interactive-accent);
+}
+
+.pdf-enhancer-toolbar-divider {
+  width: 1px;
+  height: 16px;
+  background-color: var(--background-modifier-border);
+  margin: 0 2px;
+}
+
+.pdf-enhancer-toolbar-action {
+  padding: 2px 8px;
+  font-size: var(--font-ui-smaller);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Existing highlight quick-edit & comment popover */
+.pdf-enhancer-highlight-popover {
+  position: fixed;
+  z-index: var(--layer-popover, 30);
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background-color: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-l);
+}
+
+.pdf-enhancer-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pdf-enhancer-popover-colors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pdf-enhancer-popover-delete {
+  padding: 2px 8px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-error);
+  cursor: pointer;
+}
+
+.pdf-enhancer-popover-textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 64px;
+  font-size: var(--font-ui-small);
+  line-height: 1.45;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background-color: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.pdf-enhancer-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pdf-enhancer-popover-meta {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.pdf-enhancer-popover-save {
+  padding: 3px 12px;
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+/* Status bar highlighter pen indicator */
+.pdf-enhancer-status-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 0 6px;
+  border-radius: 4px;
+}
+
+.pdf-enhancer-status-bar.is-pen-active {
+  background-color: color-mix(in srgb, var(--interactive-accent) 18%, transparent);
+  color: var(--text-normal);
+  font-weight: 500;
+}
+
+.pdf-enhancer-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 /* Flash animation for bidirectional jump & scroll sync */

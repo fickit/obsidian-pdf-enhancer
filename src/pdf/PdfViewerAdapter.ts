@@ -1,0 +1,337 @@
+import { TFile, WorkspaceLeaf } from "obsidian";
+import { NormalizedRect } from "../types/annotation";
+
+/**
+ * Defensive typings for Obsidian's internal PDFView / PDF.js wrapper.
+ * All access to private internals is strictly isolated inside this file.
+ */
+interface PdfJsEventBus {
+  on: (eventName: string, listener: (evt: Record<string, unknown>) => void) => void;
+  off: (eventName: string, listener: (evt: Record<string, unknown>) => void) => void;
+}
+
+interface PdfJsDocument {
+  fingerprints?: Array<string | null>;
+  fingerprint?: string;
+  numPages?: number;
+}
+
+interface PdfJsViewer {
+  pdfDocument?: PdfJsDocument | null;
+  eventBus?: PdfJsEventBus;
+  container?: HTMLElement;
+  currentPageNumber?: number;
+  scrollPageIntoView?: (params: { pageNumber: number }) => void;
+}
+
+interface InternalPdfView {
+  getViewType(): string;
+  file?: TFile | null;
+  containerEl: HTMLElement;
+  viewer?: {
+    child?: {
+      pdfViewer?: PdfJsViewer;
+      pdfLoadingTask?: { promise?: Promise<PdfJsDocument> };
+    };
+  };
+}
+
+export interface PdfSelectionCapture {
+  page: number;
+  text: string;
+  rects: NormalizedRect[];
+  /** Bounding rect in viewport coordinates for positioning floating toolbar */
+  clientRect: DOMRect;
+}
+
+export interface PdfPageRenderInfo {
+  pageNumber: number;
+  pageEl: HTMLElement;
+}
+
+/**
+ * Isolates all interactions with Obsidian's native PDFView and PDF.js.
+ */
+export class PdfViewerAdapter {
+  private readonly view: InternalPdfView;
+  private pageRenderCallbacks = new Set<(info: PdfPageRenderInfo) => void>();
+  private cleanupFns: Array<() => void> = [];
+  private attached = false;
+
+  constructor(public readonly leaf: WorkspaceLeaf) {
+    this.view = leaf.view as unknown as InternalPdfView;
+  }
+
+  static isPdfLeaf(leaf: WorkspaceLeaf | null | undefined): leaf is WorkspaceLeaf {
+    if (!leaf?.view) return false;
+    return leaf.view.getViewType() === "pdf";
+  }
+
+  get file(): TFile | null {
+    return this.view.file ?? null;
+  }
+
+  get containerEl(): HTMLElement {
+    return this.view.containerEl;
+  }
+
+  private getPdfViewer(): PdfJsViewer | undefined {
+    return this.view.viewer?.child?.pdfViewer;
+  }
+
+  getScrollContainer(): HTMLElement | null {
+    const pdfViewer = this.getPdfViewer();
+    if (pdfViewer?.container) return pdfViewer.container;
+    return (
+      this.containerEl.querySelector<HTMLElement>(".pdf-viewer-container") ??
+      this.containerEl.querySelector<HTMLElement>(".viewerContainer")
+    );
+  }
+
+  /**
+   * Resolves the stable PDF.js documentFingerprint, waiting briefly if PDF.js is still loading.
+   */
+  async getFingerprint(): Promise<string | null> {
+    const pdfViewer = this.getPdfViewer();
+    const doc = pdfViewer?.pdfDocument;
+    const direct = doc?.fingerprints?.[0] ?? doc?.fingerprint;
+    if (direct) return direct;
+
+    const loadingPromise = this.view.viewer?.child?.pdfLoadingTask?.promise;
+    if (loadingPromise) {
+      try {
+        const loadedDoc = await loadingPromise;
+        const fp = loadedDoc?.fingerprints?.[0] ?? loadedDoc?.fingerprint;
+        if (fp) return fp;
+      } catch {
+        // Fall through to path-based fallback
+      }
+    }
+
+    // Retry briefly while PDFView initializes its child viewer
+    for (let i = 0; i < 15; i++) {
+      await new Promise((r) => setTimeout(r, 120));
+      const retryDoc = this.getPdfViewer()?.pdfDocument;
+      const fp = retryDoc?.fingerprints?.[0] ?? retryDoc?.fingerprint;
+      if (fp) return fp;
+    }
+
+    // Deterministic fallback if internal API changes in a future Obsidian build
+    return this.file ? `path_${this.file.path}` : null;
+  }
+
+  getPageElement(pageNumber: number): HTMLElement | null {
+    return this.containerEl.querySelector<HTMLElement>(
+      `.page[data-page-number="${pageNumber}"]`
+    );
+  }
+
+  getRenderedPages(): PdfPageRenderInfo[] {
+    const pages = this.containerEl.querySelectorAll<HTMLElement>(
+      ".page[data-page-number]"
+    );
+    const result: PdfPageRenderInfo[] = [];
+    pages.forEach((pageEl) => {
+      const num = Number(pageEl.dataset.pageNumber);
+      if (!Number.isNaN(num) && num > 0) {
+        result.push({ pageNumber: num, pageEl });
+      }
+    });
+    return result;
+  }
+
+  scrollToPage(pageNumber: number): void {
+    const pdfViewer = this.getPdfViewer();
+    if (pdfViewer?.scrollPageIntoView) {
+      pdfViewer.scrollPageIntoView({ pageNumber });
+      return;
+    }
+    const pageEl = this.getPageElement(pageNumber);
+    pageEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  onPageRendered(callback: (info: PdfPageRenderInfo) => void): () => void {
+    this.pageRenderCallbacks.add(callback);
+    this.ensureObserversAttached();
+    return () => this.pageRenderCallbacks.delete(callback);
+  }
+
+  /**
+   * Captures the current text selection if it lies inside this PDF view.
+   * Returns normalized page coordinates in [0, 1].
+   */
+  captureSelection(): PdfSelectionCapture | null {
+    const selection = this.containerEl.win.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+      return null;
+    }
+
+    const text = selection.toString().replace(/\s+/g, " ").trim();
+    if (!text) return null;
+
+    const range = selection.getRangeAt(0);
+    const anchorNode = range.commonAncestorContainer;
+    if (!this.containerEl.contains(anchorNode)) {
+      return null;
+    }
+
+    const startEl =
+      range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? (range.startContainer as HTMLElement)
+        : range.startContainer.parentElement;
+    const pageEl = startEl?.closest<HTMLElement>(".page[data-page-number]");
+    if (!pageEl) return null;
+
+    const pageNumber = Number(pageEl.dataset.pageNumber);
+    if (Number.isNaN(pageNumber) || pageNumber <= 0) return null;
+
+    const pageRect = pageEl.getBoundingClientRect();
+    if (pageRect.width <= 0 || pageRect.height <= 0) return null;
+
+    const rawRects = Array.from(range.getClientRects()).filter(
+      (r) =>
+        r.width > 1 &&
+        r.height > 1 &&
+        r.bottom > pageRect.top &&
+        r.top < pageRect.bottom &&
+        r.right > pageRect.left &&
+        r.left < pageRect.right
+    );
+
+    if (rawRects.length === 0) return null;
+
+    const mergedRects = mergeLineRects(rawRects);
+    const normalized: NormalizedRect[] = mergedRects.map((r) => {
+      const left = clamp01((r.left - pageRect.left) / pageRect.width);
+      const top = clamp01((r.top - pageRect.top) / pageRect.height);
+      const right = clamp01((r.right - pageRect.left) / pageRect.width);
+      const bottom = clamp01((r.bottom - pageRect.top) / pageRect.height);
+      return {
+        x: left,
+        y: top,
+        width: Math.max(0.002, right - left),
+        height: Math.max(0.002, bottom - top),
+      };
+    });
+
+    const clientRect = range.getBoundingClientRect();
+    return {
+      page: pageNumber,
+      text,
+      rects: normalized,
+      clientRect,
+    };
+  }
+
+  clearSelection(): void {
+    const selection = this.containerEl.win.getSelection();
+    selection?.removeAllRanges();
+  }
+
+  destroy(): void {
+    for (const fn of this.cleanupFns) {
+      fn();
+    }
+    this.cleanupFns = [];
+    this.pageRenderCallbacks.clear();
+    this.attached = false;
+  }
+
+  private ensureObserversAttached(): void {
+    if (this.attached) return;
+    this.attached = true;
+
+    const notifyPage = (pageNumber: number) => {
+      const pageEl = this.getPageElement(pageNumber);
+      if (!pageEl) return;
+      for (const cb of this.pageRenderCallbacks) {
+        cb({ pageNumber, pageEl });
+      }
+    };
+
+    const eventBus = this.getPdfViewer()?.eventBus;
+    if (eventBus) {
+      const onRendered = (evt: Record<string, unknown>) => {
+        const pageNumber = Number(evt.pageNumber);
+        if (!Number.isNaN(pageNumber) && pageNumber > 0) {
+          notifyPage(pageNumber);
+        }
+      };
+      eventBus.on("pagerendered", onRendered);
+      eventBus.on("textlayerrendered", onRendered);
+      this.cleanupFns.push(() => {
+        eventBus.off("pagerendered", onRendered);
+        eventBus.off("textlayerrendered", onRendered);
+      });
+    }
+
+    // MutationObserver fallback ensures overlays survive DOM rebuilds on zoom/virtualization
+    const observer = new MutationObserver((mutations) => {
+      const touchedPages = new Set<number>();
+      for (const mutation of mutations) {
+        const target = mutation.target as HTMLElement;
+        const pageEl = target.closest?.<HTMLElement>(".page[data-page-number]");
+        if (pageEl) {
+          const num = Number(pageEl.dataset.pageNumber);
+          if (!Number.isNaN(num) && num > 0) {
+            touchedPages.add(num);
+          }
+        }
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof HTMLElement && node.matches?.(".page[data-page-number]")) {
+            const num = Number(node.dataset.pageNumber);
+            if (!Number.isNaN(num) && num > 0) {
+              touchedPages.add(num);
+            }
+          }
+        });
+      }
+      for (const pageNum of touchedPages) {
+        notifyPage(pageNum);
+      }
+    });
+
+    observer.observe(this.containerEl, {
+      childList: true,
+      subtree: true,
+    });
+    this.cleanupFns.push(() => observer.disconnect());
+  }
+}
+
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+/**
+ * Merges adjacent/overlapping client rects on the same horizontal text line
+ * to reduce DOM node count and prevent double-blended seams.
+ */
+function mergeLineRects(rects: DOMRect[]): DOMRect[] {
+  if (rects.length <= 1) return rects;
+
+  const sorted = [...rects].sort((a, b) =>
+    Math.abs(a.top - b.top) > 4 ? a.top - b.top : a.left - b.left
+  );
+
+  const merged: DOMRect[] = [sorted[0]];
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = merged[merged.length - 1];
+    const curr = sorted[i];
+    const sameLine =
+      Math.abs(prev.top - curr.top) < Math.min(prev.height, curr.height) * 0.5 &&
+      Math.abs(prev.bottom - curr.bottom) < Math.min(prev.height, curr.height) * 0.5;
+    const horizontallyClose = curr.left <= prev.right + 4;
+
+    if (sameLine && horizontallyClose) {
+      const left = Math.min(prev.left, curr.left);
+      const top = Math.min(prev.top, curr.top);
+      const right = Math.max(prev.right, curr.right);
+      const bottom = Math.max(prev.bottom, curr.bottom);
+      merged[merged.length - 1] = new DOMRect(left, top, right - left, bottom - top);
+    } else {
+      merged.push(curr);
+    }
+  }
+  return merged;
+}
