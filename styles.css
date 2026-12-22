@@ -76,13 +76,23 @@
 }
 
 .pdf-enhancer-color-dot {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border-radius: 50%;
-  border: 1.5px solid rgba(0, 0, 0, 0.15);
+  border: 1.5px solid rgba(0, 0, 0, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(0, 0, 0, 0.72);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.pdf-enhancer-color-dot svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
 }
 
 .pdf-enhancer-color-dot:hover {
@@ -641,4 +651,60 @@
   border: 2px dashed var(--interactive-accent);
   background: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
   border-radius: 2px;
+}
+
+/* ==================== Color-coded Callouts & Category Icons ==================== */
+.pdf-enhancer-status-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pdf-enhancer-status-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.pdf-enhancer-card-color-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pdf-enhancer-card-color-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pdf-enhancer-card-color-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.callout[data-callout^="pdf-"] {
+  border-left: 3px solid rgb(var(--callout-color));
+}
+
+.callout[data-callout="pdf-yellow"] {
+  --callout-color: 235, 179, 5;
+  --callout-icon: lucide-star;
+}
+
+.callout[data-callout="pdf-green"] {
+  --callout-color: 64, 192, 87;
+  --callout-icon: lucide-lightbulb;
+}
+
+.callout[data-callout="pdf-blue"] {
+  --callout-color: 51, 154, 240;
+  --callout-icon: lucide-book-open;
+}
+
+.callout[data-callout="pdf-pink"] {
+  --callout-color: 240, 101, 149;
+  --callout-icon: lucide-help-circle;
+}
+
+.callout[data-callout="pdf-purple"] {
+  --callout-color: 151, 117, 250;
+  --callout-icon: lucide-quote;
 }

@@ -29,12 +29,15 @@ export class CardPacker {
       pdfFile instanceof TFile
         ? this.app.metadataCache.fileToLinktext(pdfFile, targetMdPath)
         : pdfPath;
-    const pageLink = `[[${linkTarget}#page=${highlight.page}|p.${highlight.page}]]`;
+    // Embed highlight ID inside the PDF link hash so Obsidian renders only "p.N"
+    // with zero visible ^hl-xxxxxx clutter, while BacklinkIndex still resolves it in O(1).
+    const pageLink = `[[${linkTarget}#page=${highlight.page}&hl=${highlight.id}|p.${highlight.page}]]`;
 
     const colorObj = this.plugin.settings.colors.find(
       (c) => c.id === highlight.colorId
     );
     const colorLabel = colorObj ? colorObj.name : highlight.colorId;
+    const calloutType = `pdf-${highlight.colorId}`;
     const quoteText = highlight.text.trim();
     const commentText = highlight.comment.trim();
     const style = this.plugin.settings.exportTemplate;
@@ -69,7 +72,7 @@ export class CardPacker {
       const commentSuffix = commentText
         ? ` — **批注**：${commentText.replace(/\n+/g, " ")}`
         : "";
-      return `- ${mainText} (${pageLink})${snapSuffix}${commentSuffix} ^${highlight.id}`;
+      return `- ${mainText} (${pageLink})${snapSuffix}${commentSuffix}`;
     }
 
     if (style === "blockquote") {
@@ -84,12 +87,11 @@ export class CardPacker {
       if (commentText) {
         lines.push(`> **批注**：${commentText.replace(/\n/g, "\n> ")}`);
       }
-      lines.push(`^${highlight.id}`);
       return lines.join("\n");
     }
 
-    // Default: Obsidian Callout
-    const lines = [`> [!quote] ${colorLabel} · ${pageLink}`];
+    // Default: Color-coded Obsidian Callout with matching icon
+    const lines = [`> [!${calloutType}] ${colorLabel} · ${pageLink}`];
     if (quoteText) {
       lines.push(...quoteText.split("\n").map((l) => `> ${l}`));
     }
@@ -101,7 +103,6 @@ export class CardPacker {
       lines.push(">");
       lines.push(`> **批注**：${commentText.replace(/\n/g, "\n> ")}`);
     }
-    lines.push(`^${highlight.id}`);
     return lines.join("\n");
   }
 

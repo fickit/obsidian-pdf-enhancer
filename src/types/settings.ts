@@ -5,6 +5,8 @@ export interface HighlightColor {
   hex: string;
   /** Shortcut digit 1-5 for quick single-key highlighting */
   shortcutKey: string;
+  /** Obsidian Lucide icon name used in toolbar, sidebar, and exported callouts */
+  icon: string;
 }
 
 export type ExportTemplateStyle = "callout" | "blockquote" | "bullet";
@@ -25,11 +27,11 @@ export interface PdfEnhancerSettings {
 }
 
 export const DEFAULT_COLORS: HighlightColor[] = [
-  { id: "yellow", name: "重点", hex: "#ffd43b", shortcutKey: "1" },
-  { id: "green", name: "观点", hex: "#69db7c", shortcutKey: "2" },
-  { id: "blue", name: "概念", hex: "#74c0fc", shortcutKey: "3" },
-  { id: "pink", name: "存疑", hex: "#faa2c1", shortcutKey: "4" },
-  { id: "purple", name: "金句", hex: "#b197fc", shortcutKey: "5" },
+  { id: "yellow", name: "重点", hex: "#ffd43b", shortcutKey: "1", icon: "star" },
+  { id: "green", name: "观点", hex: "#69db7c", shortcutKey: "2", icon: "lightbulb" },
+  { id: "blue", name: "概念", hex: "#74c0fc", shortcutKey: "3", icon: "book-open" },
+  { id: "pink", name: "存疑", hex: "#faa2c1", shortcutKey: "4", icon: "help-circle" },
+  { id: "purple", name: "金句", hex: "#b197fc", shortcutKey: "5", icon: "quote" },
 ];
 
 export const DEFAULT_SETTINGS: PdfEnhancerSettings = {

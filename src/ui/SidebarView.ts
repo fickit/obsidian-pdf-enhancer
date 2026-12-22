@@ -1,4 +1,4 @@
-import { ItemView, MarkdownRenderer, Notice, TFile, WorkspaceLeaf } from "obsidian";
+import { ItemView, MarkdownRenderer, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import { sortHighlights } from "../export/CardPacker";
 import type PdfEnhancerPlugin from "../main";
 import { PdfAnnotationDocument, PdfHighlight } from "../types/annotation";
@@ -232,6 +232,7 @@ export class PdfSidebarView extends ItemView {
         attr: { title: c.name },
       });
       dot.style.backgroundColor = c.hex;
+      setIcon(dot, c.icon);
       dot.addEventListener("click", () => {
         this.colorFilter = this.colorFilter === c.id ? null : c.id;
         this.render();
@@ -355,7 +356,11 @@ export class PdfSidebarView extends ItemView {
       pageBadge.addEventListener("click", () => this.jumpToPdfHighlight(h));
 
       if (color) {
-        leftMeta.createSpan({
+        const badge = leftMeta.createSpan({ cls: "pdf-enhancer-card-color-badge" });
+        const iconSpan = badge.createSpan({ cls: "pdf-enhancer-card-color-icon" });
+        iconSpan.style.color = color.hex;
+        setIcon(iconSpan, color.icon);
+        badge.createSpan({
           cls: "pdf-enhancer-card-color-name",
           text: color.name,
         });

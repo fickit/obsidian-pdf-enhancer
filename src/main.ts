@@ -1,4 +1,4 @@
-import { Notice, Plugin, TFile, WorkspaceLeaf } from "obsidian";
+import { Notice, Plugin, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import { CardPacker } from "./export/CardPacker";
 import { PdfViewerAdapter } from "./pdf/PdfViewerAdapter";
 import { PdfLeafController } from "./pdf/SelectionManager";
@@ -6,7 +6,11 @@ import { ShortcutManager } from "./shortcuts/ShortcutManager";
 import { AnnotationStore } from "./storage/AnnotationStore";
 import { BacklinkIndex } from "./storage/BacklinkIndex";
 import { BidirectionalSync } from "./sync/BidirectionalSync";
-import { DEFAULT_SETTINGS, PdfEnhancerSettings } from "./types/settings";
+import {
+  DEFAULT_COLORS,
+  DEFAULT_SETTINGS,
+  PdfEnhancerSettings,
+} from "./types/settings";
 import { ActivePenState } from "./types/sync";
 import { SelectionToolbar } from "./ui/SelectionToolbar";
 import { PdfEnhancerSettingTab } from "./ui/SettingsTab";
@@ -166,6 +170,12 @@ export default class PdfEnhancerPlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const loaded = (await this.loadData()) as Partial<PdfEnhancerSettings> | null;
     this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
+    // Backfill icon property for existing saved color configs
+    const defaultById = new Map(DEFAULT_COLORS.map((c) => [c.id, c]));
+    this.settings.colors = this.settings.colors.map((c) => ({
+      ...c,
+      icon: c.icon ?? defaultById.get(c.id)?.icon ?? "highlighter",
+    }));
     this.penState.colorId = this.settings.defaultColorId;
   }
 
@@ -338,10 +348,12 @@ export default class PdfEnhancerPlugin extends Plugin {
     const color = this.settings.colors.find((c) => c.id === this.penState.colorId);
     const label = color ? color.name : this.penState.colorId;
     const hex = color ? color.hex : "#ffd43b";
+    const iconName = color?.icon ?? "highlighter";
 
     this.statusBarEl.empty();
-    const dot = this.statusBarEl.createSpan({ cls: "pdf-enhancer-status-dot" });
-    dot.style.backgroundColor = hex;
+    const iconSpan = this.statusBarEl.createSpan({ cls: "pdf-enhancer-status-icon" });
+    iconSpan.style.color = hex;
+    setIcon(iconSpan, iconName);
 
     const text = this.penState.enabled
       ? `高亮笔: ${label} (开)`

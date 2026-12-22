@@ -2,12 +2,14 @@ import { App, TFile } from "obsidian";
 import { MarkdownBacklinkLocation } from "../types/sync";
 
 const HIGHLIGHT_BLOCK_PREFIX = "hl-";
+const HIGHLIGHT_LINK_REGEX = /[#&]hl=(hl-[a-z0-9]+)/i;
 
 /**
- * In-memory O(1) index mapping highlight block IDs ("hl-xxxxxxxx") to
+ * In-memory O(1) index mapping highlight IDs ("hl-xxxxxxxx") to
  * their exact Markdown file path and line numbers.
  *
- * Uses Obsidian's native metadataCache.blocks (zero regex scanning).
+ * Uses Obsidian's native metadataCache.links (via #page=N&hl=hl-xxx)
+ * and metadataCache.blocks (^hl-xxx fallback) — zero file scanning.
  */
 export class BacklinkIndex {
   private byHighlightId = new Map<string, MarkdownBacklinkLocation[]>();
@@ -27,27 +29,50 @@ export class BacklinkIndex {
     this.removeFile(file.path);
 
     const cache = this.app.metadataCache.getFileCache(file);
-    const blocks = cache?.blocks;
-    if (!blocks) return;
+    if (!cache) return;
 
-    const idsInFile: string[] = [];
-    for (const [blockId, blockInfo] of Object.entries(blocks)) {
-      if (!blockId.startsWith(HIGHLIGHT_BLOCK_PREFIX)) continue;
-
+    const seenInFile = new Set<string>();
+    const addEntry = (id: string, startLine: number, endLine: number) => {
       const loc: MarkdownBacklinkLocation = {
         mdPath: file.path,
-        startLine: blockInfo.position.start.line,
-        endLine: blockInfo.position.end.line,
+        startLine,
+        endLine,
       };
+      const existing = this.byHighlightId.get(id) ?? [];
+      if (!existing.some((e) => e.mdPath === loc.mdPath && e.startLine === loc.startLine)) {
+        existing.push(loc);
+        this.byHighlightId.set(id, existing);
+      }
+      seenInFile.add(id);
+    };
 
-      const existing = this.byHighlightId.get(blockId) ?? [];
-      existing.push(loc);
-      this.byHighlightId.set(blockId, existing);
-      idsInFile.push(blockId);
+    // 1. Primary: clean link parameter (#page=N&hl=hl-xxxxxxxx)
+    if (cache.links) {
+      for (const linkItem of cache.links) {
+        const match = HIGHLIGHT_LINK_REGEX.exec(linkItem.link);
+        if (!match) continue;
+        addEntry(
+          match[1],
+          linkItem.position.start.line,
+          linkItem.position.end.line
+        );
+      }
     }
 
-    if (idsInFile.length > 0) {
-      this.byFilePath.set(file.path, idsInFile);
+    // 2. Fallback: legacy ^hl-xxxxxxxx block IDs
+    if (cache.blocks) {
+      for (const [blockId, blockInfo] of Object.entries(cache.blocks)) {
+        if (!blockId.startsWith(HIGHLIGHT_BLOCK_PREFIX)) continue;
+        addEntry(
+          blockId,
+          blockInfo.position.start.line,
+          blockInfo.position.end.line
+        );
+      }
+    }
+
+    if (seenInFile.size > 0) {
+      this.byFilePath.set(file.path, Array.from(seenInFile));
     }
   }
 

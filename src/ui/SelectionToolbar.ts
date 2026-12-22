@@ -1,3 +1,4 @@
+import { setIcon } from "obsidian";
 import { PdfHighlight } from "../types/annotation";
 import { HighlightColor } from "../types/settings";
 
@@ -39,6 +40,7 @@ export class SelectionToolbar {
       btn.style.backgroundColor = color.hex;
       btn.title = `${color.name} (快捷键 ${color.shortcutKey})`;
       btn.setAttribute("aria-label", color.name);
+      setIcon(btn, color.icon);
       btn.addEventListener("mousedown", (e) => e.preventDefault());
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -108,6 +110,7 @@ export class SelectionToolbar {
       }
       btn.style.backgroundColor = color.hex;
       btn.title = color.name;
+      setIcon(btn, color.icon);
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         callbacks.onChangeColor(highlight.id, color.id);
