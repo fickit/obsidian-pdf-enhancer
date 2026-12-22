@@ -353,9 +353,13 @@ export class PdfSidebarView extends ItemView {
         this.render();
       });
 
+      const lastPage =
+        h.extraRegions && h.extraRegions.length > 0
+          ? Math.max(h.page, ...h.extraRegions.map((r) => r.page))
+          : h.page;
       const pageBadge = leftMeta.createSpan({
         cls: "pdf-enhancer-card-page",
-        text: `p.${h.page}`,
+        text: lastPage > h.page ? `p.${h.page}–${lastPage}` : `p.${h.page}`,
       });
       pageBadge.addEventListener("click", () => this.jumpToPdfHighlight(h));
 
@@ -590,18 +594,17 @@ export class PdfSidebarView extends ItemView {
       return;
     }
 
+    const allRegions = [
+      { page: highlight.page, rects: highlight.rects },
+      ...(highlight.extraRegions ?? []),
+    ];
+
     // Ensure the page is scrolled into view so its <canvas> is rendered
-    let png = await ctrl.adapter.captureRegionSnapshot(
-      highlight.page,
-      highlight.rects
-    );
+    let png = await ctrl.adapter.captureMultiPageSnapshot(allRegions);
     if (!png) {
       ctrl.adapter.scrollToPage(highlight.page);
       await new Promise((r) => setTimeout(r, 250));
-      png = await ctrl.adapter.captureRegionSnapshot(
-        highlight.page,
-        highlight.rects
-      );
+      png = await ctrl.adapter.captureMultiPageSnapshot(allRegions);
     }
 
     if (!png) {

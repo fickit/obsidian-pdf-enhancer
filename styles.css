@@ -731,3 +731,11 @@
   --callout-color: 151, 117, 250;
   --callout-icon: lucide-quote;
 }
+
+/* Settings color/icon live preview dot */
+.pdf-enhancer-setting-preview-dot {
+  margin-left: 8px;
+  vertical-align: middle;
+  cursor: default;
+  pointer-events: none;
+}

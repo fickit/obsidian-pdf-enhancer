@@ -40,10 +40,12 @@ export default class PdfEnhancerPlugin extends Plugin {
   private lastActivePdfLeaf: WorkspaceLeaf | null = null;
   private statusBarEl: HTMLElement | null = null;
   private syncStatusBarEl: HTMLElement | null = null;
+  private dynamicStyleEl: HTMLStyleElement | null = null;
 
   async onload(): Promise<void> {
     await this.loadSettings();
     setLanguage(this.settings.language);
+    this.applyDynamicColorStyles();
 
     const pluginDir = this.manifest.dir ?? `.obsidian/plugins/${this.manifest.id}`;
     this.store = new AnnotationStore(this.app, pluginDir);
@@ -157,6 +159,10 @@ export default class PdfEnhancerPlugin extends Plugin {
 
   async onunload(): Promise<void> {
     this.toolbar?.hide();
+    if (this.dynamicStyleEl) {
+      this.dynamicStyleEl.remove();
+      this.dynamicStyleEl = null;
+    }
     for (const entry of this.controllers.values()) {
       entry.controller.destroy();
     }
@@ -355,6 +361,30 @@ export default class PdfEnhancerPlugin extends Plugin {
     this.refreshUiLocale();
   }
 
+  refreshAllColorsAndUi(): void {
+    this.applyDynamicColorStyles();
+    for (const entry of this.controllers.values()) {
+      entry.controller.rerenderHighlights();
+    }
+    this.refreshUiLocale();
+  }
+
+  applyDynamicColorStyles(): void {
+    if (!this.dynamicStyleEl) {
+      this.dynamicStyleEl = document.createElement("style");
+      this.dynamicStyleEl.id = "pdf-enhancer-dynamic-colors";
+      document.head.appendChild(this.dynamicStyleEl);
+    }
+
+    const rules = this.settings.colors.map((c) => {
+      const rgb = hexToRgbTriplet(c.hex);
+      const safeIcon = c.icon.replace(/[^a-z0-9-]/gi, "");
+      return `.callout[data-callout="pdf-${c.id}"] {\n  --callout-color: ${rgb};\n  --callout-icon: lucide-${safeIcon};\n}`;
+    });
+
+    this.dynamicStyleEl.textContent = rules.join("\n\n");
+  }
+
   refreshUiLocale(): void {
     this.updateSyncStatusBar();
     this.updateStatusBar();
@@ -438,4 +468,23 @@ export default class PdfEnhancerPlugin extends Plugin {
       },
     });
   }
+}
+
+function hexToRgbTriplet(hex: string): string {
+  const cleaned = hex.replace("#", "").trim();
+  const full =
+    cleaned.length === 3
+      ? cleaned
+          .split("")
+          .map((ch) => ch + ch)
+          .join("")
+      : cleaned;
+  const num = parseInt(full, 16);
+  if (Number.isNaN(num) || full.length !== 6) {
+    return "235, 179, 5";
+  }
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `${r}, ${g}, ${b}`;
 }

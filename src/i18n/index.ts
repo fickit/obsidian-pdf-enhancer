@@ -28,11 +28,27 @@ export function t(): I18nDict {
   return currentLocale === "zh" ? zh : en;
 }
 
+const BUILTIN_DEFAULT_NAMES = new Set([
+  "Key Point",
+  "Insight",
+  "Concept",
+  "Question",
+  "Quote",
+  "重点",
+  "观点",
+  "概念",
+  "存疑",
+  "金句",
+]);
+
 /**
- * Returns the localized display name for built-in color slots while preserving
- * any custom user-renamed color label.
+ * Returns the localized display name for built-in default color labels,
+ * while preserving any custom user-edited label verbatim.
  */
-export function getColorDisplayName(colorId: string, fallbackName: string): string {
+export function getColorDisplayName(colorId: string, storedName: string): string {
+  if (storedName && !BUILTIN_DEFAULT_NAMES.has(storedName)) {
+    return storedName;
+  }
   const dict = t();
   switch (colorId) {
     case "yellow":
@@ -46,6 +62,6 @@ export function getColorDisplayName(colorId: string, fallbackName: string): stri
     case "purple":
       return dict.colorPurple;
     default:
-      return fallbackName;
+      return storedName;
   }
 }

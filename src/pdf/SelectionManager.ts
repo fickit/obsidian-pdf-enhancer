@@ -1,7 +1,11 @@
 import { Notice, WorkspaceLeaf } from "obsidian";
 import { t } from "../i18n";
 import type PdfEnhancerPlugin from "../main";
-import { PdfAnnotationDocument, PdfHighlight } from "../types/annotation";
+import {
+  PageHighlightRegion,
+  PdfAnnotationDocument,
+  PdfHighlight,
+} from "../types/annotation";
 import { SelectionToolbar } from "../ui/SelectionToolbar";
 import { generateHighlightId } from "../utils/id";
 import { HighlightRenderer } from "./HighlightRenderer";
@@ -55,8 +59,12 @@ export class PdfLeafController {
 
     const offPageRender = this.adapter.onPageRendered(({ pageNumber, pageEl }) => {
       if (!this.doc) return;
-      const pageHighlights = this.doc.highlights.filter((h) => h.page === pageNumber);
-      this.renderer.renderPage(pageEl, pageHighlights);
+      const pageHighlights = this.doc.highlights.filter(
+        (h) =>
+          h.page === pageNumber ||
+          Boolean(h.extraRegions?.some((r) => r.page === pageNumber))
+      );
+      this.renderer.renderPage(pageEl, pageHighlights, pageNumber);
     });
     this.cleanupFns.push(offPageRender);
 
@@ -173,6 +181,12 @@ export class PdfLeafController {
     return removed;
   }
 
+  rerenderHighlights(): void {
+    if (this.doc) {
+      this.renderer.renderAllVisiblePages(this.doc.highlights);
+    }
+  }
+
   destroy(): void {
     this.disposed = true;
     this.plugin.bidirectionalSync.detachFromController(this);
@@ -192,16 +206,6 @@ export class PdfLeafController {
       const target = startEvt.target as HTMLElement | null;
       const pageEl = target?.closest<HTMLElement>(".page[data-page-number]");
       if (!pageEl) return;
-
-      const pageNumber = Number(pageEl.dataset.pageNumber);
-      if (Number.isNaN(pageNumber) || pageNumber <= 0) return;
-
-      const contentEl =
-        pageEl.querySelector<HTMLElement>(".canvasWrapper") ??
-        pageEl.querySelector<HTMLElement>(".textLayer") ??
-        pageEl;
-      const contentRect = contentEl.getBoundingClientRect();
-      if (contentRect.width <= 0 || contentRect.height <= 0) return;
 
       startEvt.preventDefault();
       startEvt.stopPropagation();
@@ -233,22 +237,43 @@ export class PdfLeafController {
         window.removeEventListener("mouseup", onUp, true);
         box.remove();
 
-        const left = Math.min(startX, upEvt.clientX);
-        const top = Math.min(startY, upEvt.clientY);
-        const width = Math.abs(upEvt.clientX - startX);
-        const height = Math.abs(upEvt.clientY - startY);
-        if (width < 12 || height < 12) return;
+        const dragLeft = Math.min(startX, upEvt.clientX);
+        const dragTop = Math.min(startY, upEvt.clientY);
+        const dragRight = Math.max(startX, upEvt.clientX);
+        const dragBottom = Math.max(startY, upEvt.clientY);
+        if (dragRight - dragLeft < 12 || dragBottom - dragTop < 12) return;
 
-        const normX = Math.max(0, Math.min(1, (left - contentRect.left) / contentRect.width));
-        const normY = Math.max(0, Math.min(1, (top - contentRect.top) / contentRect.height));
-        const normW = Math.min(1 - normX, width / contentRect.width);
-        const normH = Math.min(1 - normY, height / contentRect.height);
+        // Collect intersections across ALL visible pages (supports cross-page crops!)
+        const regions: PageHighlightRegion[] = [];
+        for (const { pageNumber, pageEl: pEl } of this.adapter.getRenderedPages()) {
+          const contentEl =
+            pEl.querySelector<HTMLElement>(".canvasWrapper") ??
+            pEl.querySelector<HTMLElement>(".textLayer") ??
+            pEl;
+          const cr = contentEl.getBoundingClientRect();
+          if (cr.width <= 0 || cr.height <= 0) continue;
 
-        void this.createAreaHighlight(
-          pageNumber,
-          [{ x: normX, y: normY, width: normW, height: normH }],
-          this.plugin.penState.colorId
-        );
+          const interLeft = Math.max(dragLeft, cr.left);
+          const interTop = Math.max(dragTop, cr.top);
+          const interRight = Math.min(dragRight, cr.right);
+          const interBottom = Math.min(dragBottom, cr.bottom);
+          if (interRight - interLeft < 6 || interBottom - interTop < 6) continue;
+
+          const normX = Math.max(0, Math.min(1, (interLeft - cr.left) / cr.width));
+          const normY = Math.max(0, Math.min(1, (interTop - cr.top) / cr.height));
+          const normW = Math.min(1 - normX, (interRight - interLeft) / cr.width);
+          const normH = Math.min(1 - normY, (interBottom - interTop) / cr.height);
+
+          regions.push({
+            page: pageNumber,
+            rects: [{ x: normX, y: normY, width: normW, height: normH }],
+          });
+        }
+
+        if (regions.length === 0) return;
+        regions.sort((a, b) => a.page - b.page);
+
+        void this.createAreaHighlight(regions, this.plugin.penState.colorId);
       };
 
       window.addEventListener("mousemove", onMove, true);
@@ -262,28 +287,29 @@ export class PdfLeafController {
   }
 
   private async createAreaHighlight(
-    page: number,
-    rects: PdfHighlight["rects"],
+    regions: PageHighlightRegion[],
     colorId: string
   ): Promise<void> {
-    if (!this.fingerprint) return;
+    if (!this.fingerprint || regions.length === 0) return;
 
     const id = generateHighlightId();
-    const png = await this.adapter.captureRegionSnapshot(page, rects);
+    const png = await this.adapter.captureMultiPageSnapshot(regions);
     let snapshotPath: string | undefined;
     if (png) {
       snapshotPath = await this.plugin.store.saveSnapshot(id, png);
     }
 
+    const [primary, ...extra] = regions;
     const now = Date.now();
     const highlight: PdfHighlight = {
       id,
-      page,
+      page: primary.page,
       kind: "area",
       colorId,
       text: "",
       comment: "",
-      rects,
+      rects: primary.rects,
+      extraRegions: extra.length > 0 ? extra : undefined,
       snapshotPath,
       packedInto: [],
       createdAt: now,
@@ -295,7 +321,13 @@ export class PdfLeafController {
     this.renderer.setActiveHighlight(highlight.id);
     this.renderer.flashHighlight(highlight.id);
     void this.plugin.focusHighlightInSidebar(highlight.id, false);
-    new Notice(t().noticeAreaSnapshotSaved);
+
+    if (extra.length > 0) {
+      const lastPage = extra[extra.length - 1].page;
+      new Notice(t().noticeCrossPageSnapshotSaved(`p.${primary.page}–${lastPage}`));
+    } else {
+      new Notice(t().noticeAreaSnapshotSaved);
+    }
   }
 
   private async createHighlightFromCapture(

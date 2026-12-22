@@ -1,7 +1,12 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
-import { LanguageSetting, t } from "../i18n";
+import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
+import { getColorDisplayName, LanguageSetting, t } from "../i18n";
 import type PdfEnhancerPlugin from "../main";
-import { ExportTemplateStyle } from "../types/settings";
+import {
+  AVAILABLE_ICONS,
+  DEFAULT_COLORS,
+  ExportTemplateStyle,
+  SnapshotLocationMode,
+} from "../types/settings";
 
 export class PdfEnhancerSettingTab extends PluginSettingTab {
   constructor(app: App, private readonly plugin: PdfEnhancerPlugin) {
@@ -98,5 +103,106 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
             await this.plugin.saveSettings();
           })
       );
+
+    // Snapshot image storage location
+    new Setting(containerEl)
+      .setName(i18n.settingsSnapshotLocName)
+      .setDesc(i18n.settingsSnapshotLocDesc)
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOption("obsidian", i18n.settingsSnapshotLocObsidian)
+          .addOption("same-folder", i18n.settingsSnapshotLocSameFolder)
+          .addOption("custom", i18n.settingsSnapshotLocCustom)
+          .setValue(this.plugin.settings.snapshotLocationMode)
+          .onChange(async (value) => {
+            this.plugin.settings.snapshotLocationMode = value as SnapshotLocationMode;
+            await this.plugin.saveSettings();
+            this.display();
+          })
+      );
+
+    if (this.plugin.settings.snapshotLocationMode === "custom") {
+      new Setting(containerEl)
+        .setName(i18n.settingsSnapshotCustomFolderName)
+        .setDesc(i18n.settingsSnapshotCustomFolderDesc)
+        .addText((text) =>
+          text
+            .setPlaceholder("Attachments/PDF")
+            .setValue(this.plugin.settings.snapshotCustomFolder)
+            .onChange(async (value) => {
+              this.plugin.settings.snapshotCustomFolder = value.trim();
+              await this.plugin.saveSettings();
+            })
+        );
+    }
+
+    // Highlight Colors & Icons customization
+    containerEl.createEl("h3", { text: i18n.settingsColorsHeading });
+    containerEl.createEl("p", {
+      cls: "setting-item-description",
+      text: i18n.settingsColorsDesc,
+    });
+
+    this.plugin.settings.colors.forEach((color) => {
+      const setting = new Setting(containerEl).setName(
+        i18n.settingsColorSlotLabel(color.shortcutKey)
+      );
+
+      // Live preview badge inside setting name
+      const previewDot = setting.nameEl.createSpan({
+        cls: "pdf-enhancer-color-dot pdf-enhancer-setting-preview-dot",
+      });
+      const updatePreview = () => {
+        previewDot.style.setProperty("--dot-color", color.hex);
+        previewDot.empty();
+        setIcon(previewDot, color.icon);
+      };
+      updatePreview();
+
+      // Label text input
+      setting.addText((text) =>
+        text
+          .setValue(getColorDisplayName(color.id, color.name))
+          .onChange(async (value) => {
+            const trimmed = value.trim();
+            if (!trimmed) return;
+            color.name = trimmed;
+            await this.plugin.saveSettings();
+            this.plugin.refreshAllColorsAndUi();
+          })
+      );
+
+      // Color picker
+      setting.addColorPicker((picker) =>
+        picker.setValue(color.hex).onChange(async (value) => {
+          color.hex = value;
+          updatePreview();
+          await this.plugin.saveSettings();
+          this.plugin.refreshAllColorsAndUi();
+        })
+      );
+
+      // Icon dropdown
+      setting.addDropdown((dropdown) => {
+        for (const ic of AVAILABLE_ICONS) {
+          dropdown.addOption(ic.id, ic.label);
+        }
+        dropdown.setValue(color.icon).onChange(async (value) => {
+          color.icon = value;
+          updatePreview();
+          await this.plugin.saveSettings();
+          this.plugin.refreshAllColorsAndUi();
+        });
+      });
+    });
+
+    new Setting(containerEl).addButton((btn) =>
+      btn.setButtonText(i18n.settingsResetColors).onClick(async () => {
+        this.plugin.settings.colors = DEFAULT_COLORS.map((c) => ({ ...c }));
+        await this.plugin.saveSettings();
+        this.plugin.refreshAllColorsAndUi();
+        this.display();
+      })
+    );
   }
 }

@@ -13,6 +13,29 @@ export interface HighlightColor {
 
 export type ExportTemplateStyle = "callout" | "blockquote" | "bullet";
 
+export type SnapshotLocationMode = "obsidian" | "same-folder" | "custom";
+
+export const AVAILABLE_ICONS: Array<{ id: string; label: string }> = [
+  { id: "star", label: "Star" },
+  { id: "lightbulb", label: "Lightbulb" },
+  { id: "book-open", label: "Book" },
+  { id: "help-circle", label: "Question" },
+  { id: "quote", label: "Quote" },
+  { id: "bookmark", label: "Bookmark" },
+  { id: "flame", label: "Flame" },
+  { id: "heart", label: "Heart" },
+  { id: "flag", label: "Flag" },
+  { id: "check-circle", label: "Check" },
+  { id: "alert-triangle", label: "Alert" },
+  { id: "sparkles", label: "Sparkles" },
+  { id: "tag", label: "Tag" },
+  { id: "pin", label: "Pin" },
+  { id: "pencil", label: "Pencil" },
+  { id: "message-square", label: "Comment" },
+  { id: "target", label: "Target" },
+  { id: "zap", label: "Zap" },
+];
+
 export interface PdfEnhancerSettings {
   /** Interface language ("en" default, "zh" Simplified Chinese, or "auto") */
   language: LanguageSetting;
@@ -28,6 +51,10 @@ export interface PdfEnhancerSettings {
   exportTemplate: ExportTemplateStyle;
   /** Default folder when creating a new topic card (empty = vault root) */
   defaultCardFolder: string;
+  /** Where to save snapshot PNG attachments when packing into Markdown */
+  snapshotLocationMode: SnapshotLocationMode;
+  /** Custom folder path when snapshotLocationMode === "custom" */
+  snapshotCustomFolder: string;
 }
 
 export const DEFAULT_COLORS: HighlightColor[] = [
@@ -47,4 +74,6 @@ export const DEFAULT_SETTINGS: PdfEnhancerSettings = {
   scrollSyncDebounceMs: 200,
   exportTemplate: "callout",
   defaultCardFolder: "",
+  snapshotLocationMode: "obsidian",
+  snapshotCustomFolder: "Attachments/PDF",
 };

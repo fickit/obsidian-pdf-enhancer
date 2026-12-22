@@ -142,6 +142,22 @@ export const en = {
   settingsFolderName: "Default folder for new topic cards",
   settingsFolderDesc:
     "Leave blank to create new cards in the vault root (e.g., Notes/Cards).",
+  settingsSnapshotLocName: "Snapshot image storage location",
+  settingsSnapshotLocDesc:
+    "Choose where snapshot PNGs are saved when packing highlights into Markdown.",
+  settingsSnapshotLocObsidian: "Follow Obsidian attachment settings (Default)",
+  settingsSnapshotLocSameFolder: "Same folder as target Markdown note",
+  settingsSnapshotLocCustom: "Custom folder",
+  settingsSnapshotCustomFolderName: "Custom snapshot folder",
+  settingsSnapshotCustomFolderDesc:
+    "Vault-relative folder for snapshot PNGs (e.g., Attachments/PDF).",
+  settingsColorsHeading: "Highlight Colors & Icons",
+  settingsColorsDesc:
+    "Customize label, color, and icon for each slot (1–5). Changes update PDF overlays, sidebar, toolbar, and Markdown callouts immediately.",
+  settingsColorSlotLabel: (key: string) => `Slot ${key}`,
+  settingsResetColors: "Reset colors & icons to defaults",
+  noticeCrossPageSnapshotSaved: (pages: string) =>
+    `PDF Enhancer: Stitched cross-page snapshot saved (${pages})`,
 };
 
 export type I18nDict = typeof en;

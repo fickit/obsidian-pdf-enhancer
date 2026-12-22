@@ -32,7 +32,15 @@ export class CardPacker {
         : pdfPath;
     // Embed highlight ID inside the PDF link hash so Obsidian renders only "p.N"
     // with zero visible ^hl-xxxxxx clutter, while BacklinkIndex still resolves it in O(1).
-    const pageLink = `[[${linkTarget}#page=${highlight.page}&hl=${highlight.id}|p.${highlight.page}]]`;
+    const lastPage =
+      highlight.extraRegions && highlight.extraRegions.length > 0
+        ? Math.max(highlight.page, ...highlight.extraRegions.map((r) => r.page))
+        : highlight.page;
+    const pageLabel =
+      lastPage > highlight.page
+        ? `p.${highlight.page}–${lastPage}`
+        : `p.${highlight.page}`;
+    const pageLink = `[[${linkTarget}#page=${highlight.page}&hl=${highlight.id}|${pageLabel}]]`;
 
     const i18n = t();
     const colorObj = this.plugin.settings.colors.find(
@@ -46,12 +54,12 @@ export class CardPacker {
     const commentText = highlight.comment.trim();
     const style = this.plugin.settings.exportTemplate;
 
-    // Copy snapshot PNG into vault attachment folder so packed Markdown is 100% standalone
+    // Copy snapshot PNG into configured attachment location so packed Markdown is 100% standalone
     let snapshotEmbed = "";
     if (highlight.snapshotPath) {
       const bin = await this.plugin.store.readSnapshotBinary(highlight.snapshotPath);
       if (bin) {
-        const attachPath = await this.app.fileManager.getAvailablePathForAttachment(
+        const attachPath = await this.resolveSnapshotAttachmentPath(
           `${highlight.id}.png`,
           targetMdPath
         );
@@ -299,6 +307,35 @@ export class CardPacker {
         });
       }
     }
+  }
+
+  private async resolveSnapshotAttachmentPath(
+    fileName: string,
+    targetMdPath: string
+  ): Promise<string> {
+    const mode = this.plugin.settings.snapshotLocationMode;
+    if (mode === "same-folder") {
+      const lastSlash = targetMdPath.lastIndexOf("/");
+      const dir = lastSlash >= 0 ? targetMdPath.slice(0, lastSlash) : "";
+      if (dir) await this.ensureFolderExists(dir);
+      return normalizePath(dir ? `${dir}/${fileName}` : fileName);
+    }
+
+    if (mode === "custom") {
+      const customDir = this.plugin.settings.snapshotCustomFolder
+        .trim()
+        .replace(/^\/+|\/+$/g, "");
+      if (customDir) {
+        await this.ensureFolderExists(customDir);
+        return normalizePath(`${customDir}/${fileName}`);
+      }
+      return normalizePath(fileName);
+    }
+
+    return await this.app.fileManager.getAvailablePathForAttachment(
+      fileName,
+      targetMdPath
+    );
   }
 
   private async ensureFolderExists(folderPath: string): Promise<void> {

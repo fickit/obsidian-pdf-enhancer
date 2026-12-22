@@ -25,18 +25,33 @@ export class HighlightRenderer {
 
   renderAllVisiblePages(highlights: PdfHighlight[]): void {
     const byPage = new Map<number, PdfHighlight[]>();
-    for (const h of highlights) {
-      const list = byPage.get(h.page) ?? [];
+    const addToPage = (pageNum: number, h: PdfHighlight) => {
+      const list = byPage.get(pageNum) ?? [];
       list.push(h);
-      byPage.set(h.page, list);
+      byPage.set(pageNum, list);
+    };
+
+    for (const h of highlights) {
+      addToPage(h.page, h);
+      if (h.extraRegions) {
+        for (const region of h.extraRegions) {
+          if (region.page !== h.page) {
+            addToPage(region.page, h);
+          }
+        }
+      }
     }
 
     for (const { pageNumber, pageEl } of this.adapter.getRenderedPages()) {
-      this.renderPage(pageEl, byPage.get(pageNumber) ?? []);
+      this.renderPage(pageEl, byPage.get(pageNumber) ?? [], pageNumber);
     }
   }
 
-  renderPage(pageEl: HTMLElement, pageHighlights: PdfHighlight[]): void {
+  renderPage(
+    pageEl: HTMLElement,
+    pageHighlights: PdfHighlight[],
+    pageNumber?: number
+  ): void {
     let overlay = pageEl.querySelector<HTMLElement>(`:scope > .${OVERLAY_CLASS}`);
     if (!overlay) {
       overlay = document.createElement("div");
@@ -47,6 +62,7 @@ export class HighlightRenderer {
     overlay.empty();
     if (pageHighlights.length === 0) return;
 
+    const currentPage = pageNumber ?? Number(pageEl.dataset.pageNumber);
     const colorMap = new Map(this.getColors().map((c) => [c.id, c.hex]));
     const fallbackHex = "#ffd43b";
 
@@ -55,21 +71,27 @@ export class HighlightRenderer {
       const hasComment = highlight.comment.trim().length > 0;
       const isPacked = highlight.packedInto.length > 0;
 
-      highlight.rects.forEach((rect, idx) => {
+      // Pick the rects belonging to `currentPage` (supports cross-page highlights)
+      const rectsForPage =
+        highlight.page === currentPage
+          ? highlight.rects
+          : highlight.extraRegions?.find((r) => r.page === currentPage)?.rects ?? [];
+
+      rectsForPage.forEach((rect, idx) => {
         const el = document.createElement("div");
         el.className = RECT_CLASS;
         if (this.activeHighlightId === highlight.id) {
           el.classList.add("is-active");
         }
-        if (hasComment && idx === 0) {
+        if (hasComment && idx === 0 && highlight.page === currentPage) {
           el.classList.add("has-comment");
         }
-        if (isPacked && idx === 0) {
+        if (isPacked && idx === 0 && highlight.page === currentPage) {
           el.classList.add("is-packed");
         }
 
         el.dataset.highlightId = highlight.id;
-        el.dataset.page = String(highlight.page);
+        el.dataset.page = String(currentPage);
         el.style.left = `${rect.x * 100}%`;
         el.style.top = `${rect.y * 100}%`;
         el.style.width = `${rect.width * 100}%`;

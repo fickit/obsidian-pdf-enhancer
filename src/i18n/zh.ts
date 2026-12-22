@@ -141,4 +141,18 @@ export const zh: I18nDict = {
   settingsTemplateBullet: "无序列表",
   settingsFolderName: "新建主题卡片默认目录",
   settingsFolderDesc: "留空则创建在库根目录，例如：Notes/Cards",
+  settingsSnapshotLocName: "截图附件存储位置",
+  settingsSnapshotLocDesc: "选择打包高亮到 Markdown 时，快照 PNG 图片的保存位置。",
+  settingsSnapshotLocObsidian: "跟随 Obsidian 默认附件设置（默认）",
+  settingsSnapshotLocSameFolder: "与目标 Markdown 笔记同目录",
+  settingsSnapshotLocCustom: "指定自定义目录",
+  settingsSnapshotCustomFolderName: "自定义截图目录",
+  settingsSnapshotCustomFolderDesc: "相对于库根目录的路径（例如：Attachments/PDF）。",
+  settingsColorsHeading: "高亮颜色与图标自定义",
+  settingsColorsDesc:
+    "自定义 1–5 号高亮笔的名称、颜色与图标。修改后立即联动更新 PDF 高亮、浮层、侧边栏、状态栏及 Markdown Callout。",
+  settingsColorSlotLabel: (key: string) => `槽位 ${key}`,
+  settingsResetColors: "恢复默认颜色与图标",
+  noticeCrossPageSnapshotSaved: (pages: string) =>
+    `PDF Enhancer: 已无缝拼接保存跨页快照 (${pages})`,
 };

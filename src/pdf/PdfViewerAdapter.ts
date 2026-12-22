@@ -1,5 +1,5 @@
 import { TFile, WorkspaceLeaf } from "obsidian";
-import { NormalizedRect } from "../types/annotation";
+import { NormalizedRect, PageHighlightRegion } from "../types/annotation";
 
 /**
  * Defensive typings for Obsidian's internal PDFView / PDF.js wrapper.
@@ -310,12 +310,68 @@ export class PdfViewerAdapter {
   /**
    * Crops a crisp HiDPI PNG snapshot of the union bounding box of `rects`
    * directly from PDF.js's rendered <canvas> for `pageNumber`.
-   * Preserves LaTeX formulas, vector symbols, and figures with 100% fidelity.
    */
   async captureRegionSnapshot(
     pageNumber: number,
     rects: NormalizedRect[]
   ): Promise<ArrayBuffer | null> {
+    return this.captureMultiPageSnapshot([{ page: pageNumber, rects }]);
+  }
+
+  /**
+   * Crops one or more page regions from PDF.js's HiDPI <canvas> layers
+   * and seamlessly stitches cross-page slices vertically into a single PNG
+   * (eliminating the dark page gap between PDF pages).
+   */
+  async captureMultiPageSnapshot(
+    regions: PageHighlightRegion[]
+  ): Promise<ArrayBuffer | null> {
+    const sorted = [...regions]
+      .filter((r) => r.rects.length > 0)
+      .sort((a, b) => a.page - b.page);
+    if (sorted.length === 0) return null;
+
+    const slices: HTMLCanvasElement[] = [];
+    for (const region of sorted) {
+      const slice = this.cropCanvasSlice(region.page, region.rects);
+      if (slice) slices.push(slice);
+    }
+    if (slices.length === 0) return null;
+
+    let finalCanvas: HTMLCanvasElement;
+    if (slices.length === 1) {
+      finalCanvas = slices[0];
+    } else {
+      const maxWidth = Math.max(...slices.map((s) => s.width));
+      const totalHeight = slices.reduce((sum, s) => sum + s.height, 0);
+      finalCanvas = document.createElement("canvas");
+      finalCanvas.width = maxWidth;
+      finalCanvas.height = totalHeight;
+      const ctx = finalCanvas.getContext("2d");
+      if (!ctx) return null;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, maxWidth, totalHeight);
+
+      let offsetY = 0;
+      for (const slice of slices) {
+        const offsetX = Math.floor((maxWidth - slice.width) / 2);
+        ctx.drawImage(slice, offsetX, offsetY);
+        offsetY += slice.height;
+      }
+    }
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      finalCanvas.toBlob((b) => resolve(b), "image/png")
+    );
+    if (!blob) return null;
+    return await blob.arrayBuffer();
+  }
+
+  private cropCanvasSlice(
+    pageNumber: number,
+    rects: NormalizedRect[]
+  ): HTMLCanvasElement | null {
     if (rects.length === 0) return null;
     const pageEl = this.getPageElement(pageNumber);
     if (!pageEl) return null;
@@ -334,8 +390,8 @@ export class PdfViewerAdapter {
       maxY = Math.max(maxY, r.y + r.height);
     }
 
-    // Add a small padding in canvas pixels so formula ascenders/descenders are never clipped
-    const padPx = Math.max(6, Math.round(canvas.width * 0.008));
+    // Small padding so ascenders/descenders aren't clipped
+    const padPx = Math.max(4, Math.round(canvas.width * 0.006));
     const sx = Math.max(0, Math.floor(minX * canvas.width) - padPx);
     const sy = Math.max(0, Math.floor(minY * canvas.height) - padPx);
     const ex = Math.min(canvas.width, Math.ceil(maxX * canvas.width) + padPx);
@@ -353,12 +409,7 @@ export class PdfViewerAdapter {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, sw, sh);
     ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      out.toBlob((b) => resolve(b), "image/png")
-    );
-    if (!blob) return null;
-    return await blob.arrayBuffer();
+    return out;
   }
 
   /**
