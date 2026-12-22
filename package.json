@@ -15,7 +15,7 @@
     "annotations",
     "highlights"
   ],
-  "author": "",
+  "author": "fickit",
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^22.0.0",
