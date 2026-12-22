@@ -681,7 +681,19 @@
 }
 
 .callout[data-callout^="pdf-"] {
-  border-left: 3px solid rgb(var(--callout-color));
+  background-color: rgba(var(--callout-color), 0.12);
+  border: 1px solid rgba(var(--callout-color), 0.24);
+  border-left: 3.5px solid rgb(var(--callout-color));
+  border-radius: 6px;
+}
+
+.callout[data-callout^="pdf-"] .callout-title {
+  color: rgb(var(--callout-color));
+}
+
+.callout[data-callout^="pdf-"] .callout-icon svg {
+  color: rgb(var(--callout-color));
+  stroke: rgb(var(--callout-color));
 }
 
 .callout[data-callout="pdf-yellow"] {
