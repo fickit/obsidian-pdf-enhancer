@@ -1,4 +1,6 @@
 import esbuild from "esbuild";
+import fs from "fs";
+import path from "path";
 import process from "process";
 import builtins from "builtin-modules";
 
@@ -9,6 +11,34 @@ if you want to view the source, please visit the github repository of this plugi
 `;
 
 const prod = process.argv[2] === "production";
+const TEST_VAULT_PLUGIN_DIR = path.resolve(
+  "test-vault",
+  ".obsidian",
+  "plugins",
+  "pdf-enhancer"
+);
+
+/**
+ * Automatically syncs built plugin files into test-vault after every build.
+ */
+const syncToTestVaultPlugin = {
+  name: "sync-to-test-vault",
+  setup(build) {
+    build.onEnd((result) => {
+      if (result.errors.length > 0) return;
+      if (!fs.existsSync(path.resolve("test-vault"))) return;
+
+      fs.mkdirSync(TEST_VAULT_PLUGIN_DIR, { recursive: true });
+      for (const file of ["main.js", "manifest.json", "styles.css"]) {
+        const src = path.resolve(file);
+        if (fs.existsSync(src)) {
+          fs.copyFileSync(src, path.join(TEST_VAULT_PLUGIN_DIR, file));
+        }
+      }
+      console.log(`[sync] Updated plugin files in ${TEST_VAULT_PLUGIN_DIR}`);
+    });
+  },
+};
 
 const context = await esbuild.context({
   banner: {
@@ -39,6 +69,7 @@ const context = await esbuild.context({
   treeShaking: true,
   outfile: "main.js",
   minify: prod,
+  plugins: [syncToTestVaultPlugin],
 });
 
 if (prod) {

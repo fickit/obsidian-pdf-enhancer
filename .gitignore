@@ -9,6 +9,7 @@ main.js.map
 data.json
 .obsidian/
 store/
+test-vault/
 
 # Environment & secrets
 .env
