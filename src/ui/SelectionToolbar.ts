@@ -1,4 +1,5 @@
 import { setIcon } from "obsidian";
+import { getColorDisplayName, t } from "../i18n";
 import { PdfHighlight } from "../types/annotation";
 import { HighlightColor } from "../types/settings";
 
@@ -33,13 +34,15 @@ export class SelectionToolbar {
     const container = document.createElement("div");
     container.className = "pdf-enhancer-floating-toolbar";
 
+    const i18n = t();
     for (const color of colors) {
+      const label = getColorDisplayName(color.id, color.name);
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "pdf-enhancer-color-dot";
       btn.style.backgroundColor = color.hex;
-      btn.title = `${color.name} (Key ${color.shortcutKey})`;
-      btn.setAttribute("aria-label", color.name);
+      btn.title = i18n.toolbarColorTitle(label, color.shortcutKey);
+      btn.setAttribute("aria-label", label);
       setIcon(btn, color.icon);
       btn.addEventListener("mousedown", (e) => e.preventDefault());
       btn.addEventListener("click", (e) => {
@@ -57,8 +60,8 @@ export class SelectionToolbar {
     const commentBtn = document.createElement("button");
     commentBtn.type = "button";
     commentBtn.className = "pdf-enhancer-toolbar-action";
-    commentBtn.textContent = "Comment";
-    commentBtn.title = "Highlight and add a comment (Key C)";
+    commentBtn.textContent = i18n.toolbarComment;
+    commentBtn.title = i18n.toolbarCommentTitle;
     commentBtn.addEventListener("mousedown", (e) => e.preventDefault());
     commentBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -70,8 +73,8 @@ export class SelectionToolbar {
     const snapBtn = document.createElement("button");
     snapBtn.type = "button";
     snapBtn.className = "pdf-enhancer-toolbar-action";
-    snapBtn.textContent = "Snapshot";
-    snapBtn.title = "Highlight and capture a high-res canvas snapshot";
+    snapBtn.textContent = i18n.toolbarSnapshot;
+    snapBtn.title = i18n.toolbarSnapshotTitle;
     snapBtn.addEventListener("mousedown", (e) => e.preventDefault());
     snapBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -99,9 +102,11 @@ export class SelectionToolbar {
     const topBar = document.createElement("div");
     topBar.className = "pdf-enhancer-popover-header";
 
+    const i18n = t();
     const colorRow = document.createElement("div");
     colorRow.className = "pdf-enhancer-popover-colors";
     for (const color of colors) {
+      const label = getColorDisplayName(color.id, color.name);
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "pdf-enhancer-color-dot";
@@ -109,7 +114,7 @@ export class SelectionToolbar {
         btn.classList.add("is-selected");
       }
       btn.style.backgroundColor = color.hex;
-      btn.title = color.name;
+      btn.title = label;
       setIcon(btn, color.icon);
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -126,8 +131,8 @@ export class SelectionToolbar {
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "pdf-enhancer-popover-delete";
-    delBtn.textContent = "Delete";
-    delBtn.title = "Delete this highlight";
+    delBtn.textContent = i18n.popoverDelete;
+    delBtn.title = i18n.popoverDeleteTitle;
     delBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.hide();
@@ -139,7 +144,7 @@ export class SelectionToolbar {
     // Comment textarea
     const textarea = document.createElement("textarea");
     textarea.className = "pdf-enhancer-popover-textarea";
-    textarea.placeholder = "Add a comment... (Ctrl+Enter to save, Esc to close)";
+    textarea.placeholder = i18n.popoverPlaceholder;
     textarea.value = highlight.comment;
     textarea.rows = 3;
     textarea.addEventListener("keydown", (e) => {
@@ -167,7 +172,7 @@ export class SelectionToolbar {
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
     saveBtn.className = "mod-cta pdf-enhancer-popover-save";
-    saveBtn.textContent = "Save";
+    saveBtn.textContent = i18n.popoverSave;
     saveBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       callbacks.onSaveComment(highlight.id, textarea.value.trim());

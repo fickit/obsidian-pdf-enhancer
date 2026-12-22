@@ -1,4 +1,5 @@
 import { App, MarkdownView, Notice, TFile, normalizePath } from "obsidian";
+import { getColorDisplayName, t } from "../i18n";
 import type PdfEnhancerPlugin from "../main";
 import { PdfAnnotationDocument, PdfHighlight } from "../types/annotation";
 
@@ -33,10 +34,13 @@ export class CardPacker {
     // with zero visible ^hl-xxxxxx clutter, while BacklinkIndex still resolves it in O(1).
     const pageLink = `[[${linkTarget}#page=${highlight.page}&hl=${highlight.id}|p.${highlight.page}]]`;
 
+    const i18n = t();
     const colorObj = this.plugin.settings.colors.find(
       (c) => c.id === highlight.colorId
     );
-    const colorLabel = colorObj ? colorObj.name : highlight.colorId;
+    const colorLabel = colorObj
+      ? getColorDisplayName(colorObj.id, colorObj.name)
+      : highlight.colorId;
     const calloutType = `pdf-${highlight.colorId}`;
     const quoteText = highlight.text.trim();
     const commentText = highlight.comment.trim();
@@ -70,7 +74,7 @@ export class CardPacker {
       const mainText = quoteText || snapshotEmbed;
       const snapSuffix = quoteText && snapshotEmbed ? ` ${snapshotEmbed}` : "";
       const commentSuffix = commentText
-        ? ` — **Note**: ${commentText.replace(/\n+/g, " ")}`
+        ? ` — ${i18n.markdownNotePrefix} ${commentText.replace(/\n+/g, " ")}`
         : "";
       return `- ${mainText} (${pageLink})${snapSuffix}${commentSuffix}`;
     }
@@ -85,7 +89,7 @@ export class CardPacker {
       }
       lines.push(`> — ${pageLink}`);
       if (commentText) {
-        lines.push(`> **Note**: ${commentText.replace(/\n/g, "\n> ")}`);
+        lines.push(`> ${i18n.markdownNotePrefix} ${commentText.replace(/\n/g, "\n> ")}`);
       }
       return lines.join("\n");
     }
@@ -101,7 +105,7 @@ export class CardPacker {
     }
     if (commentText) {
       lines.push(">");
-      lines.push(`> **Note**: ${commentText.replace(/\n/g, "\n> ")}`);
+      lines.push(`> ${i18n.markdownNotePrefix} ${commentText.replace(/\n/g, "\n> ")}`);
     }
     return lines.join("\n");
   }
@@ -169,7 +173,7 @@ export class CardPacker {
     pdfPath: string,
     fingerprint: string
   ): Promise<PackResult> {
-    const cleanTitle = sanitizeFileName(title) || "Topic Card";
+    const cleanTitle = sanitizeFileName(title) || t().packDefaultCardSuffix;
     const cleanFolder = folder.trim().replace(/^\/+|\/+$/g, "");
 
     if (cleanFolder) {
@@ -217,13 +221,14 @@ export class CardPacker {
   }
 
   async exportAllToMarkdown(doc: PdfAnnotationDocument): Promise<TFile | null> {
+    const i18n = t();
     if (doc.highlights.length === 0) {
-      new Notice("No highlights or comments in this PDF yet.");
+      new Notice(i18n.noticeNoHighlightsToExport);
       return null;
     }
 
     const pdfName = doc.pdfPath.split("/").pop()?.replace(/\.pdf$/i, "") ?? "PDF";
-    const title = `${pdfName} - Annotations`;
+    const title = `${pdfName} - ${i18n.packExportAllSuffix}`;
     const folder = this.plugin.settings.defaultCardFolder;
 
     const result = await this.packIntoNewCard(
@@ -234,7 +239,7 @@ export class CardPacker {
       doc.fingerprint
     );
     await this.openAndFlashLine(result.file, result.insertedLine);
-    new Notice(`Exported ${doc.highlights.length} highlights to ${result.file.basename}`);
+    new Notice(i18n.noticeExportedAll(doc.highlights.length, result.file.basename));
     return result.file;
   }
 

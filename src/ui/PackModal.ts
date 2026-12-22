@@ -1,5 +1,6 @@
 import { App, Modal, Notice, TFile } from "obsidian";
 import { CardPacker } from "../export/CardPacker";
+import { t } from "../i18n";
 import { PdfHighlight } from "../types/annotation";
 
 type PackMode = "existing" | "new";
@@ -28,12 +29,14 @@ export class PackModal extends Modal {
   ) {
     super(app);
     this.newCardFolder = defaultFolder;
-    const pdfBase = pdfPath.split("/").pop()?.replace(/\.pdf$/i, "") ?? "Topic Card";
-    this.newCardTitle = `${pdfBase} - Topic Card`;
+    const pdfBase =
+      pdfPath.split("/").pop()?.replace(/\.pdf$/i, "") ?? t().packDefaultCardSuffix;
+    this.newCardTitle = `${pdfBase} - ${t().packDefaultCardSuffix}`;
   }
 
   onOpen(): void {
     const { contentEl } = this;
+    const i18n = t();
     contentEl.empty();
     contentEl.addClass("pdf-enhancer-pack-modal");
 
@@ -42,20 +45,20 @@ export class PackModal extends Modal {
     );
     const pageSummary = pages.map((p) => `p.${p}`).join(", ");
 
-    contentEl.createEl("h3", { text: "Pack Highlights into Topic Card" });
+    contentEl.createEl("h3", { text: i18n.packModalTitle });
     contentEl.createDiv({
       cls: "pdf-enhancer-pack-summary",
-      text: `${this.highlights.length} highlight${this.highlights.length > 1 ? "s" : ""} selected (${pageSummary})`,
+      text: i18n.packModalSummary(this.highlights.length, pageSummary),
     });
 
     // Mode switcher tabs
     const tabsEl = contentEl.createDiv({ cls: "pdf-enhancer-pack-tabs" });
     const existingTab = tabsEl.createEl("button", {
-      text: "Append to Existing Note",
+      text: i18n.packTabExisting,
       cls: "pdf-enhancer-pack-tab",
     });
     const newTab = tabsEl.createEl("button", {
-      text: "Create New Topic Card",
+      text: i18n.packTabNew,
       cls: "pdf-enhancer-pack-tab",
     });
 
@@ -90,10 +93,11 @@ export class PackModal extends Modal {
   }
 
   private renderExistingMode(container: HTMLElement): void {
+    const i18n = t();
     const searchInput = container.createEl("input", {
       type: "text",
       cls: "pdf-enhancer-pack-input",
-      placeholder: "Search Markdown notes in vault...",
+      placeholder: i18n.packSearchNotesPlaceholder,
       value: this.searchQuery,
     });
 
@@ -102,7 +106,7 @@ export class PackModal extends Modal {
 
     const footerEl = container.createDiv({ cls: "pdf-enhancer-pack-footer" });
     const confirmBtn = footerEl.createEl("button", {
-      text: "Pack into Selected Note",
+      text: i18n.packConfirmExisting,
       cls: "mod-cta",
     });
     confirmBtn.disabled = !this.selectedFile;
@@ -120,13 +124,13 @@ export class PackModal extends Modal {
       if (headings.length === 0) return;
 
       headingWrap.createEl("label", {
-        text: "Insert position:",
+        text: i18n.packInsertPosition,
         cls: "pdf-enhancer-pack-label",
       });
       const select = headingWrap.createEl("select", {
         cls: "dropdown pdf-enhancer-pack-select",
       });
-      select.createEl("option", { value: "", text: "Append to end of note (default)" });
+      select.createEl("option", { value: "", text: i18n.packAppendEnd });
       for (const h of headings) {
         const prefix = "#".repeat(h.level);
         select.createEl("option", {
@@ -152,7 +156,7 @@ export class PackModal extends Modal {
       if (matches.length === 0) {
         listEl.createDiv({
           cls: "pdf-enhancer-pack-empty",
-          text: "No matching notes found. Try creating a new topic card.",
+          text: i18n.packNoMatchingNotes,
         });
         return;
       }
@@ -196,11 +200,11 @@ export class PackModal extends Modal {
         this.onPacked?.();
         await this.packer.openAndFlashLine(res.file, res.insertedLine);
         new Notice(
-          `Packed ${this.highlights.length} highlight${this.highlights.length > 1 ? "s" : ""} into "${res.file.basename}"`
+          i18n.noticePackedExisting(this.highlights.length, res.file.basename)
         );
       } catch (err) {
         console.error("[pdf-enhancer] Failed to pack into existing note:", err);
-        new Notice("Failed to pack highlights. See console for details.");
+        new Notice(i18n.noticePackFailed);
         confirmBtn.disabled = false;
       }
     });
@@ -211,11 +215,15 @@ export class PackModal extends Modal {
   }
 
   private renderNewCardMode(container: HTMLElement): void {
-    container.createEl("label", { text: "Card title", cls: "pdf-enhancer-pack-label" });
+    const i18n = t();
+    container.createEl("label", {
+      text: i18n.packCardTitleLabel,
+      cls: "pdf-enhancer-pack-label",
+    });
     const titleInput = container.createEl("input", {
       type: "text",
       cls: "pdf-enhancer-pack-input",
-      placeholder: "Enter topic card title...",
+      placeholder: i18n.packCardTitlePlaceholder,
       value: this.newCardTitle,
     });
     titleInput.addEventListener("input", () => {
@@ -223,13 +231,13 @@ export class PackModal extends Modal {
     });
 
     container.createEl("label", {
-      text: "Folder (leave blank for vault root)",
+      text: i18n.packFolderLabel,
       cls: "pdf-enhancer-pack-label",
     });
     const folderInput = container.createEl("input", {
       type: "text",
       cls: "pdf-enhancer-pack-input",
-      placeholder: "e.g., Notes/Cards",
+      placeholder: i18n.packFolderPlaceholder,
       value: this.newCardFolder,
     });
     folderInput.addEventListener("input", () => {
@@ -238,14 +246,14 @@ export class PackModal extends Modal {
 
     const footerEl = container.createDiv({ cls: "pdf-enhancer-pack-footer" });
     const createBtn = footerEl.createEl("button", {
-      text: "Create Topic Card",
+      text: i18n.packCreateButton,
       cls: "mod-cta",
     });
 
     const doCreate = async () => {
       const title = this.newCardTitle.trim();
       if (!title) {
-        new Notice("Please enter a card title.");
+        new Notice(i18n.noticeEnterCardTitle);
         return;
       }
       createBtn.disabled = true;
@@ -260,10 +268,10 @@ export class PackModal extends Modal {
         this.close();
         this.onPacked?.();
         await this.packer.openAndFlashLine(res.file, res.insertedLine);
-        new Notice(`Created topic card "${res.file.basename}"`);
+        new Notice(i18n.noticeCreatedCard(res.file.basename));
       } catch (err) {
         console.error("[pdf-enhancer] Failed to create new card:", err);
-        new Notice("Failed to create topic card. See console for details.");
+        new Notice(i18n.noticeCreateCardFailed);
         createBtn.disabled = false;
       }
     };

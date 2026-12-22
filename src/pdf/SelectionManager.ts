@@ -1,4 +1,5 @@
 import { Notice, WorkspaceLeaf } from "obsidian";
+import { t } from "../i18n";
 import type PdfEnhancerPlugin from "../main";
 import { PdfAnnotationDocument, PdfHighlight } from "../types/annotation";
 import { SelectionToolbar } from "../ui/SelectionToolbar";
@@ -167,7 +168,7 @@ export class PdfLeafController {
     const lastId = this.undoStack.pop()!;
     const removed = this.plugin.store.removeHighlight(this.fingerprint, lastId);
     if (removed) {
-      new Notice("PDF Enhancer: Undid last highlight");
+      new Notice(t().noticeUndo);
     }
     return removed;
   }
@@ -294,7 +295,7 @@ export class PdfLeafController {
     this.renderer.setActiveHighlight(highlight.id);
     this.renderer.flashHighlight(highlight.id);
     void this.plugin.focusHighlightInSidebar(highlight.id, false);
-    new Notice("PDF Enhancer: Area snapshot saved");
+    new Notice(t().noticeAreaSnapshotSaved);
   }
 
   private async createHighlightFromCapture(
@@ -384,7 +385,7 @@ export class PdfLeafController {
         },
         onSaveComment: (id, comment) => {
           this.plugin.store.updateHighlight(fp, id, { comment });
-          new Notice("PDF Enhancer: Comment saved");
+          new Notice(t().noticeCommentSaved);
         },
         onDelete: (id) => {
           this.plugin.store.removeHighlight(fp, id);

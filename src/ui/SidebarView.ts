@@ -1,5 +1,6 @@
 import { ItemView, MarkdownRenderer, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import { sortHighlights } from "../export/CardPacker";
+import { getColorDisplayName, t } from "../i18n";
 import type PdfEnhancerPlugin from "../main";
 import { PdfAnnotationDocument, PdfHighlight } from "../types/annotation";
 import { PackModal } from "./PackModal";
@@ -37,7 +38,7 @@ export class PdfSidebarView extends ItemView {
   }
 
   getDisplayText(): string {
-    return "PDF Highlights";
+    return t().sidebarTitle;
   }
 
   getIcon(): string {
@@ -158,6 +159,7 @@ export class PdfSidebarView extends ItemView {
   }
 
   render(): void {
+    const i18n = t();
     const container = this.contentEl;
     container.empty();
     container.addClass("pdf-enhancer-sidebar");
@@ -167,11 +169,11 @@ export class PdfSidebarView extends ItemView {
       const empty = container.createDiv({ cls: "pdf-enhancer-sidebar-empty" });
       empty.createEl("div", {
         cls: "pdf-enhancer-empty-title",
-        text: "No Active PDF",
+        text: i18n.sidebarEmptyTitle,
       });
       empty.createEl("div", {
         cls: "pdf-enhancer-empty-desc",
-        text: "Open any PDF file and highlight text to see your highlights and comments here.",
+        text: i18n.sidebarEmptyDesc,
       });
       return;
     }
@@ -195,8 +197,8 @@ export class PdfSidebarView extends ItemView {
     const headerActions = header.createDiv({ cls: "pdf-enhancer-sb-actions" });
     const exportBtn = headerActions.createEl("button", {
       cls: "pdf-enhancer-sb-btn",
-      text: "Export All",
-      attr: { title: "Export all highlights and comments in this PDF to Markdown" },
+      text: i18n.sidebarExportAll,
+      attr: { title: i18n.sidebarExportAllTitle },
     });
     exportBtn.addEventListener("click", () => {
       void this.plugin.cardPacker.exportAllToMarkdown(doc);
@@ -207,7 +209,7 @@ export class PdfSidebarView extends ItemView {
     const searchInput = filterBar.createEl("input", {
       type: "search",
       cls: "pdf-enhancer-sb-search",
-      placeholder: "Search quotes or comments...",
+      placeholder: i18n.sidebarSearchPlaceholder,
       value: this.searchQuery,
     });
     searchInput.addEventListener("input", () => {
@@ -219,7 +221,7 @@ export class PdfSidebarView extends ItemView {
     const colorRow = filterBar.createDiv({ cls: "pdf-enhancer-sb-color-row" });
     const allColorBtn = colorRow.createEl("button", {
       cls: `pdf-enhancer-sb-pill ${this.colorFilter === null ? "is-active" : ""}`,
-      text: "All Colors",
+      text: i18n.sidebarAllColors,
     });
     allColorBtn.addEventListener("click", () => {
       this.colorFilter = null;
@@ -227,9 +229,10 @@ export class PdfSidebarView extends ItemView {
     });
 
     for (const c of this.plugin.settings.colors) {
+      const label = getColorDisplayName(c.id, c.name);
       const dot = colorRow.createEl("button", {
         cls: `pdf-enhancer-color-dot ${this.colorFilter === c.id ? "is-selected" : ""}`,
-        attr: { title: c.name },
+        attr: { title: label },
       });
       dot.style.backgroundColor = c.hex;
       setIcon(dot, c.icon);
@@ -242,9 +245,9 @@ export class PdfSidebarView extends ItemView {
     // Status filter row
     const statusRow = filterBar.createDiv({ cls: "pdf-enhancer-sb-status-row" });
     const statusOptions: Array<{ id: StatusFilter; label: string }> = [
-      { id: "all", label: "All" },
-      { id: "unpacked", label: "Unpacked" },
-      { id: "commented", label: "Commented" },
+      { id: "all", label: i18n.sidebarFilterAll },
+      { id: "unpacked", label: i18n.sidebarFilterUnpacked },
+      { id: "commented", label: i18n.sidebarFilterCommented },
     ];
     for (const opt of statusOptions) {
       const pill = statusRow.createEl("button", {
@@ -262,13 +265,13 @@ export class PdfSidebarView extends ItemView {
       const batchBar = container.createDiv({ cls: "pdf-enhancer-sb-batch-bar" });
       batchBar.createSpan({
         cls: "pdf-enhancer-sb-batch-count",
-        text: `${this.selectedIds.size} selected`,
+        text: i18n.sidebarSelectedCount(this.selectedIds.size),
       });
 
       const batchBtns = batchBar.createDiv({ cls: "pdf-enhancer-sb-batch-btns" });
       const selectAllBtn = batchBtns.createEl("button", {
         cls: "pdf-enhancer-sb-btn",
-        text: "Select All",
+        text: i18n.sidebarSelectAll,
       });
       selectAllBtn.addEventListener("click", () => {
         filtered.forEach((h) => this.selectedIds.add(h.id));
@@ -277,7 +280,7 @@ export class PdfSidebarView extends ItemView {
 
       const packBtn = batchBtns.createEl("button", {
         cls: "mod-cta pdf-enhancer-sb-btn",
-        text: "Pack to Card",
+        text: i18n.sidebarPackToCard,
       });
       packBtn.addEventListener("click", () => {
         const chosen = doc.highlights.filter((h) => this.selectedIds.has(h.id));
@@ -286,7 +289,7 @@ export class PdfSidebarView extends ItemView {
 
       const clearBtn = batchBtns.createEl("button", {
         cls: "pdf-enhancer-sb-btn",
-        text: "Cancel",
+        text: i18n.sidebarCancel,
       });
       clearBtn.addEventListener("click", () => {
         this.selectedIds.clear();
@@ -300,6 +303,7 @@ export class PdfSidebarView extends ItemView {
   }
 
   private renderCardList(listEl: HTMLElement, doc: PdfAnnotationDocument): void {
+    const i18n = t();
     listEl.empty();
     const items = this.getFilteredHighlights(doc);
 
@@ -308,8 +312,8 @@ export class PdfSidebarView extends ItemView {
         cls: "pdf-enhancer-sb-list-empty",
         text:
           doc.highlights.length === 0
-            ? "Select text in the PDF (or press 1–5 / C) to create your first highlight."
-            : "No highlights match the current filter.",
+            ? i18n.sidebarListEmptyNoHighlights
+            : i18n.sidebarListEmptyNoMatch,
       });
       return;
     }
@@ -362,15 +366,15 @@ export class PdfSidebarView extends ItemView {
         setIcon(iconSpan, color.icon);
         badge.createSpan({
           cls: "pdf-enhancer-card-color-name",
-          text: color.name,
+          text: getColorDisplayName(color.id, color.name),
         });
       }
 
       if (h.packedInto.length > 0) {
         const packedBadge = leftMeta.createEl("button", {
           cls: "pdf-enhancer-card-packed-badge",
-          text: `Packed · ${h.packedInto.length}`,
-          attr: { title: `Packed into: ${h.packedInto.join(", ")} (click to jump)` },
+          text: i18n.sidebarPackedBadge(h.packedInto.length),
+          attr: { title: i18n.sidebarPackedBadgeTitle(h.packedInto.join(", ")) },
         });
         packedBadge.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -382,8 +386,8 @@ export class PdfSidebarView extends ItemView {
 
       const snapBtn = rightActions.createEl("button", {
         cls: "pdf-enhancer-card-action-btn",
-        text: h.snapshotPath ? "Resnap" : "Snap",
-        attr: { title: "Capture a crisp canvas snapshot for formulas or figures" },
+        text: h.snapshotPath ? i18n.sidebarResnap : i18n.sidebarSnap,
+        attr: { title: i18n.sidebarSnapTitle },
       });
       snapBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -392,8 +396,8 @@ export class PdfSidebarView extends ItemView {
 
       const editQuoteBtn = rightActions.createEl("button", {
         cls: "pdf-enhancer-card-action-btn",
-        text: "Edit",
-        attr: { title: "Edit extracted text (supports Markdown & $LaTeX$)" },
+        text: i18n.sidebarEditQuote,
+        attr: { title: i18n.sidebarEditQuoteTitle },
       });
       editQuoteBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -403,8 +407,8 @@ export class PdfSidebarView extends ItemView {
 
       const singlePackBtn = rightActions.createEl("button", {
         cls: "pdf-enhancer-card-action-btn",
-        text: "Pack",
-        attr: { title: "Pack into an existing note or new topic card" },
+        text: i18n.sidebarPackSingle,
+        attr: { title: i18n.sidebarPackSingleTitle },
       });
       singlePackBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -414,7 +418,7 @@ export class PdfSidebarView extends ItemView {
       const delBtn = rightActions.createEl("button", {
         cls: "pdf-enhancer-card-action-btn is-danger",
         text: "×",
-        attr: { title: "Delete highlight" },
+        attr: { title: i18n.sidebarDeleteTitle },
       });
       delBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -439,7 +443,7 @@ export class PdfSidebarView extends ItemView {
         const quoteEditWrap = card.createDiv({ cls: "pdf-enhancer-card-comment-wrap" });
         const qArea = quoteEditWrap.createEl("textarea", {
           cls: "pdf-enhancer-card-textarea",
-          placeholder: "Edit quote text — supports Markdown & $LaTeX$ (Ctrl+Enter to save)",
+          placeholder: i18n.sidebarEditQuotePlaceholder,
         });
         qArea.value = h.text;
         qArea.rows = 3;
@@ -466,12 +470,18 @@ export class PdfSidebarView extends ItemView {
         });
 
         const qFooter = quoteEditWrap.createDiv({ cls: "pdf-enhancer-card-edit-footer" });
-        const qCancel = qFooter.createEl("button", { cls: "pdf-enhancer-sb-btn", text: "Cancel" });
+        const qCancel = qFooter.createEl("button", {
+          cls: "pdf-enhancer-sb-btn",
+          text: i18n.sidebarCancel,
+        });
         qCancel.addEventListener("click", () => {
           this.editingQuoteId = null;
           this.render();
         });
-        const qSave = qFooter.createEl("button", { cls: "mod-cta pdf-enhancer-sb-btn", text: "Save Text" });
+        const qSave = qFooter.createEl("button", {
+          cls: "mod-cta pdf-enhancer-sb-btn",
+          text: i18n.sidebarSaveText,
+        });
         qSave.addEventListener("click", saveQuote);
 
         requestAnimationFrame(() => qArea.focus());
@@ -492,7 +502,7 @@ export class PdfSidebarView extends ItemView {
       if (isEditing) {
         const textarea = commentWrap.createEl("textarea", {
           cls: "pdf-enhancer-card-textarea",
-          placeholder: "Write your comment... (Ctrl+Enter to save & return to PDF, Esc to cancel)",
+          placeholder: i18n.sidebarCommentPlaceholder,
         });
         textarea.value = h.comment;
         textarea.rows = 3;
@@ -531,7 +541,7 @@ export class PdfSidebarView extends ItemView {
         });
         const cancelBtn = editFooter.createEl("button", {
           cls: "pdf-enhancer-sb-btn",
-          text: "Cancel",
+          text: i18n.sidebarCancel,
         });
         cancelBtn.addEventListener("click", () => {
           this.editingHighlightId = null;
@@ -540,13 +550,13 @@ export class PdfSidebarView extends ItemView {
 
         const saveBtn = editFooter.createEl("button", {
           cls: "mod-cta pdf-enhancer-sb-btn",
-          text: "Save",
+          text: i18n.popoverSave,
         });
         saveBtn.addEventListener("click", () => saveAndClose(false));
       } else if (h.comment.trim().length > 0) {
         const commentBox = commentWrap.createDiv({
           cls: "pdf-enhancer-card-comment",
-          attr: { title: "Click to edit comment (supports Markdown & $LaTeX$)" },
+          attr: { title: i18n.sidebarCommentTooltip },
         });
         void MarkdownRenderer.render(
           this.app,
@@ -561,7 +571,7 @@ export class PdfSidebarView extends ItemView {
       } else {
         const addBtn = commentWrap.createEl("button", {
           cls: "pdf-enhancer-card-add-comment",
-          text: "+ Add comment",
+          text: i18n.sidebarAddComment,
         });
         addBtn.addEventListener("click", () => {
           this.focusHighlight(h.id, true);
@@ -576,7 +586,7 @@ export class PdfSidebarView extends ItemView {
   ): Promise<void> {
     const ctrl = this.plugin.getControllerByFingerprint(doc.fingerprint);
     if (!ctrl) {
-      new Notice("Please open the corresponding PDF tab first.");
+      new Notice(t().noticeOpenPdfFirst);
       return;
     }
 
@@ -595,7 +605,7 @@ export class PdfSidebarView extends ItemView {
     }
 
     if (!png) {
-      new Notice("Snapshot failed: please wait for the PDF page to finish rendering.");
+      new Notice(t().noticeSnapshotFailed);
       return;
     }
 
@@ -603,7 +613,7 @@ export class PdfSidebarView extends ItemView {
     this.plugin.store.updateHighlight(doc.fingerprint, highlight.id, {
       snapshotPath,
     });
-    new Notice("Snapshot saved.");
+    new Notice(t().noticeSnapshotSaved);
   }
 
   private openPackModal(doc: PdfAnnotationDocument, highlights: PdfHighlight[]): void {
@@ -629,7 +639,7 @@ export class PdfSidebarView extends ItemView {
     if (!this.activeFingerprint) return;
     const ctrl = this.plugin.getControllerByFingerprint(this.activeFingerprint);
     if (!ctrl) {
-      new Notice("Please open the corresponding PDF tab first.");
+      new Notice(t().noticeOpenPdfFirst);
       return;
     }
 
@@ -673,6 +683,6 @@ export class PdfSidebarView extends ItemView {
       }
     }
 
-    new Notice("Linked note not found (it may have been deleted).");
+    new Notice(t().noticeLinkedNoteNotFound);
   }
 }

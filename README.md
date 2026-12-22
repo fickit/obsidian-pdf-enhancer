@@ -1,5 +1,7 @@
 # PDF Enhancer for Obsidian
 
+**English** | [简体中文](./README.zh-CN.md)
+
 A fast, local-first **two-stage PDF reading, annotating, and knowledge synthesis workbench** built on top of Obsidian's native PDF viewer.
 
 Instead of forcing every highlight into a separate note or dumping raw excerpts into a single endless file, **PDF Enhancer** separates **low-friction reading** from **thematic knowledge packing**—while keeping your PDFs and Markdown notes smoothly synchronized.

@@ -1,5 +1,6 @@
 import { Notice, Plugin, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import { CardPacker } from "./export/CardPacker";
+import { getColorDisplayName, setLanguage, t } from "./i18n";
 import { PdfViewerAdapter } from "./pdf/PdfViewerAdapter";
 import { PdfLeafController } from "./pdf/SelectionManager";
 import { ShortcutManager } from "./shortcuts/ShortcutManager";
@@ -42,6 +43,7 @@ export default class PdfEnhancerPlugin extends Plugin {
 
   async onload(): Promise<void> {
     await this.loadSettings();
+    setLanguage(this.settings.language);
 
     const pluginDir = this.manifest.dir ?? `.obsidian/plugins/${this.manifest.id}`;
     this.store = new AnnotationStore(this.app, pluginDir);
@@ -58,7 +60,7 @@ export default class PdfEnhancerPlugin extends Plugin {
       (leaf) => new PdfSidebarView(leaf, this)
     );
 
-    this.addRibbonIcon("highlighter", "Open PDF Highlights & Comments Sidebar", () => {
+    this.addRibbonIcon("highlighter", t().ribbonOpenSidebar, () => {
       void this.activateSidebar();
     });
 
@@ -69,9 +71,7 @@ export default class PdfEnhancerPlugin extends Plugin {
       await this.saveSettings();
       this.updateSyncStatusBar();
       new Notice(
-        this.settings.enableScrollSync
-          ? "PDF Enhancer: Scroll sync ON"
-          : "PDF Enhancer: Scroll sync OFF"
+        this.settings.enableScrollSync ? t().noticeSyncOn : t().noticeSyncOff
       );
     });
     this.updateSyncStatusBar();
@@ -81,10 +81,10 @@ export default class PdfEnhancerPlugin extends Plugin {
     this.statusBarEl.addEventListener("click", () => {
       this.penState.enabled = !this.penState.enabled;
       this.updateStatusBar();
+      const color = this.settings.colors.find((c) => c.id === this.penState.colorId);
+      const label = color ? getColorDisplayName(color.id, color.name) : this.penState.colorId;
       new Notice(
-        this.penState.enabled
-          ? "PDF Enhancer: Highlighter pen ON (select text to highlight, Esc to exit)"
-          : "PDF Enhancer: Highlighter pen OFF"
+        this.penState.enabled ? t().noticePenOn(label) : t().noticePenOff
       );
     });
     this.updateStatusBar();
@@ -350,10 +350,28 @@ export default class PdfEnhancerPlugin extends Plugin {
     }
   }
 
+  applyLanguage(): void {
+    setLanguage(this.settings.language);
+    this.refreshUiLocale();
+  }
+
+  refreshUiLocale(): void {
+    this.updateSyncStatusBar();
+    this.updateStatusBar();
+    const leaves = this.app.workspace.getLeavesOfType(
+      VIEW_TYPE_PDF_ENHANCER_SIDEBAR
+    );
+    for (const leaf of leaves) {
+      if (leaf.view instanceof PdfSidebarView) {
+        leaf.view.render();
+      }
+    }
+  }
+
   private updateSyncStatusBar(): void {
     if (!this.syncStatusBarEl) return;
     this.syncStatusBarEl.setText(
-      this.settings.enableScrollSync ? "🔗 Sync: ON" : "🔗 Sync: OFF"
+      this.settings.enableScrollSync ? t().statusSyncOn : t().statusSyncOff
     );
     this.syncStatusBarEl.toggleClass(
       "is-pen-active",
@@ -364,7 +382,9 @@ export default class PdfEnhancerPlugin extends Plugin {
   private updateStatusBar(): void {
     if (!this.statusBarEl) return;
     const color = this.settings.colors.find((c) => c.id === this.penState.colorId);
-    const label = color ? color.name : this.penState.colorId;
+    const label = color
+      ? getColorDisplayName(color.id, color.name)
+      : this.penState.colorId;
     const hex = color ? color.hex : "#ffd43b";
     const iconName = color?.icon ?? "highlighter";
 
@@ -374,8 +394,8 @@ export default class PdfEnhancerPlugin extends Plugin {
     setIcon(iconSpan, iconName);
 
     const text = this.penState.enabled
-      ? `Pen: ${label} (ON)`
-      : `Pen: ${label}`;
+      ? t().statusPenOn(label)
+      : t().statusPenOff(label);
     this.statusBarEl.createSpan({ text });
     this.statusBarEl.toggleClass("is-pen-active", this.penState.enabled);
   }
@@ -383,7 +403,7 @@ export default class PdfEnhancerPlugin extends Plugin {
   private registerBaseCommands(): void {
     this.addCommand({
       id: "open-pdf-sidebar",
-      name: "Open PDF highlights & comments sidebar",
+      name: t().cmdOpenSidebar,
       callback: () => {
         void this.activateSidebar();
       },
@@ -391,29 +411,29 @@ export default class PdfEnhancerPlugin extends Plugin {
 
     this.addCommand({
       id: "toggle-scroll-sync",
-      name: "Toggle PDF ↔ Markdown scroll sync",
+      name: t().cmdToggleScrollSync,
       callback: async () => {
         this.settings.enableScrollSync = !this.settings.enableScrollSync;
         await this.saveSettings();
         this.updateSyncStatusBar();
         new Notice(
-          this.settings.enableScrollSync
-            ? "PDF Enhancer: Scroll sync ON"
-            : "PDF Enhancer: Scroll sync OFF"
+          this.settings.enableScrollSync ? t().noticeSyncOn : t().noticeSyncOff
         );
       },
     });
 
     this.addCommand({
       id: "toggle-highlighter-pen",
-      name: "Toggle continuous highlighter pen mode",
+      name: t().cmdTogglePen,
       callback: () => {
         this.penState.enabled = !this.penState.enabled;
         this.updateStatusBar();
+        const color = this.settings.colors.find((c) => c.id === this.penState.colorId);
+        const label = color
+          ? getColorDisplayName(color.id, color.name)
+          : this.penState.colorId;
         new Notice(
-          this.penState.enabled
-            ? `PDF Enhancer: Highlighter pen ON (${this.penState.colorId})`
-            : "PDF Enhancer: Highlighter pen OFF"
+          this.penState.enabled ? t().noticePenOn(label) : t().noticePenOff
         );
       },
     });

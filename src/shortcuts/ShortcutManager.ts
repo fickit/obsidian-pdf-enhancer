@@ -1,4 +1,5 @@
 import { Notice } from "obsidian";
+import { getColorDisplayName, t } from "../i18n";
 import type PdfEnhancerPlugin from "../main";
 import { PdfLeafController } from "../pdf/SelectionManager";
 import { SelectionToolbar } from "../ui/SelectionToolbar";
@@ -28,7 +29,7 @@ export class ShortcutManager {
   private registerCommands(): void {
     this.plugin.addCommand({
       id: "highlight-selection-default",
-      name: "Highlight selection with active pen color",
+      name: t().cmdHighlightDefault,
       checkCallback: (checking) => {
         const ctrl = this.getActiveController();
         if (!ctrl) return false;
@@ -41,7 +42,7 @@ export class ShortcutManager {
 
     this.plugin.addCommand({
       id: "highlight-selection-and-comment",
-      name: "Highlight selection and add comment",
+      name: t().cmdHighlightComment,
       checkCallback: (checking) => {
         const ctrl = this.getActiveController();
         if (!ctrl) return false;
@@ -54,7 +55,7 @@ export class ShortcutManager {
 
     this.plugin.addCommand({
       id: "undo-last-pdf-highlight",
-      name: "Undo last highlight in active PDF",
+      name: t().cmdUndoHighlight,
       checkCallback: (checking) => {
         const ctrl = this.getActiveController();
         if (!ctrl) return false;
@@ -69,7 +70,10 @@ export class ShortcutManager {
     this.plugin.settings.colors.forEach((color) => {
       this.plugin.addCommand({
         id: `toggle-pen-color-${color.id}`,
-        name: `Toggle highlighter pen: ${color.name} (${color.shortcutKey})`,
+        name: t().cmdTogglePenColor(
+          getColorDisplayName(color.id, color.name),
+          color.shortcutKey
+        ),
         callback: () => {
           this.togglePenColor(color.id);
         },
@@ -79,15 +83,15 @@ export class ShortcutManager {
 
   private togglePenColor(colorId: string): void {
     const color = this.plugin.settings.colors.find((c) => c.id === colorId);
-    const label = color ? color.name : colorId;
+    const label = color ? getColorDisplayName(color.id, color.name) : colorId;
 
     if (this.plugin.penState.enabled && this.plugin.penState.colorId === colorId) {
       this.plugin.penState.enabled = false;
-      new Notice("PDF Enhancer: Highlighter pen OFF");
+      new Notice(t().noticePenOff);
     } else {
       this.plugin.penState.enabled = true;
       this.plugin.penState.colorId = colorId;
-      new Notice(`PDF Enhancer: Pen [${label}] ON (select text to highlight, Esc to exit)`);
+      new Notice(t().noticePenOn(label));
     }
     this.onPenStateChange();
   }
@@ -119,7 +123,7 @@ export class ShortcutManager {
       if (this.plugin.penState.enabled) {
         this.plugin.penState.enabled = false;
         this.onPenStateChange();
-        new Notice("PDF Enhancer: Highlighter pen OFF");
+        new Notice(t().noticePenOff);
         evt.preventDefault();
       }
       return;

@@ -1,4 +1,5 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
+import { LanguageSetting, t } from "../i18n";
 import type PdfEnhancerPlugin from "../main";
 import { ExportTemplateStyle } from "../types/settings";
 
@@ -9,13 +10,31 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
 
   display(): void {
     const { containerEl } = this;
+    const i18n = t();
     containerEl.empty();
 
-    containerEl.createEl("h2", { text: "PDF Enhancer Settings" });
+    containerEl.createEl("h2", { text: i18n.settingsTitle });
 
     new Setting(containerEl)
-      .setName("Enable PDF single-key shortcuts")
-      .setDesc("When focused inside a PDF viewer, press 1–5 to highlight, H for active pen color, C to highlight & comment, and Esc to exit pen mode.")
+      .setName(i18n.settingsLanguageName)
+      .setDesc(i18n.settingsLanguageDesc)
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOption("en", i18n.settingsLanguageEn)
+          .addOption("zh", i18n.settingsLanguageZh)
+          .addOption("auto", i18n.settingsLanguageAuto)
+          .setValue(this.plugin.settings.language)
+          .onChange(async (value) => {
+            this.plugin.settings.language = value as LanguageSetting;
+            await this.plugin.saveSettings();
+            this.plugin.applyLanguage();
+            this.display();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName(i18n.settingsSingleKeyName)
+      .setDesc(i18n.settingsSingleKeyDesc)
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.enableSingleKeyShortcuts)
@@ -26,20 +45,21 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Enable bidirectional scroll sync by default")
-      .setDesc("Smoothly sync open linked Markdown notes as you scroll through a PDF without stealing keyboard focus.")
+      .setName(i18n.settingsScrollSyncName)
+      .setDesc(i18n.settingsScrollSyncDesc)
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.enableScrollSync)
           .onChange(async (value) => {
             this.plugin.settings.enableScrollSync = value;
             await this.plugin.saveSettings();
+            this.plugin.refreshUiLocale();
           })
       );
 
     new Setting(containerEl)
-      .setName("Scroll sync debounce (ms)")
-      .setDesc("Delay after scrolling stops before syncing open Markdown views (recommended: 150–300 ms).")
+      .setName(i18n.settingsDebounceName)
+      .setDesc(i18n.settingsDebounceDesc)
       .addSlider((slider) =>
         slider
           .setLimits(100, 500, 50)
@@ -52,13 +72,13 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Topic card export template")
-      .setDesc("Markdown format used when packing highlights into notes.")
+      .setName(i18n.settingsTemplateName)
+      .setDesc(i18n.settingsTemplateDesc)
       .addDropdown((dropdown) =>
         dropdown
-          .addOption("callout", "Color-coded Callout (Recommended)")
-          .addOption("blockquote", "Clean Blockquote")
-          .addOption("bullet", "Bullet List")
+          .addOption("callout", i18n.settingsTemplateCallout)
+          .addOption("blockquote", i18n.settingsTemplateBlockquote)
+          .addOption("bullet", i18n.settingsTemplateBullet)
           .setValue(this.plugin.settings.exportTemplate)
           .onChange(async (value) => {
             this.plugin.settings.exportTemplate = value as ExportTemplateStyle;
@@ -67,8 +87,8 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Default folder for new topic cards")
-      .setDesc("Leave blank to create new cards in the vault root (e.g., Notes/Cards).")
+      .setName(i18n.settingsFolderName)
+      .setDesc(i18n.settingsFolderDesc)
       .addText((text) =>
         text
           .setPlaceholder("Notes/Cards")

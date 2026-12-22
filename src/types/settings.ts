@@ -1,3 +1,5 @@
+import type { LanguageSetting } from "../i18n";
+
 export interface HighlightColor {
   id: string;
   name: string;
@@ -12,6 +14,8 @@ export interface HighlightColor {
 export type ExportTemplateStyle = "callout" | "blockquote" | "bullet";
 
 export interface PdfEnhancerSettings {
+  /** Interface language ("en" default, "zh" Simplified Chinese, or "auto") */
+  language: LanguageSetting;
   colors: HighlightColor[];
   defaultColorId: string;
   /** Enable single-key shortcuts (1-5, H, C, Esc) when focused inside a PDF viewer */
@@ -35,6 +39,7 @@ export const DEFAULT_COLORS: HighlightColor[] = [
 ];
 
 export const DEFAULT_SETTINGS: PdfEnhancerSettings = {
+  language: "en",
   colors: DEFAULT_COLORS,
   defaultColorId: "yellow",
   enableSingleKeyShortcuts: true,

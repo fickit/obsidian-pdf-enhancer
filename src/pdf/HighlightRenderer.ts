@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { PdfHighlight } from "../types/annotation";
 import { HighlightColor } from "../types/settings";
 import { PdfViewerAdapter } from "./PdfViewerAdapter";
@@ -76,7 +77,7 @@ export class HighlightRenderer {
         el.style.backgroundColor = hex;
 
         if (hasComment) {
-          el.title = `Note: ${highlight.comment}`;
+          el.title = t().highlightNoteTooltip(highlight.comment);
         }
 
         el.addEventListener("click", (evt) => {
