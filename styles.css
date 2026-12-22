@@ -27,10 +27,43 @@
   opacity: 0.32;
 }
 
-.pdf-enhancer-highlight-rect:hover,
-.pdf-enhancer-highlight-rect.is-active {
+.pdf-enhancer-highlight-rect:hover {
   opacity: 0.56;
   outline: 1.5px solid var(--interactive-accent);
+}
+
+.pdf-enhancer-highlight-rect.is-active {
+  opacity: 0.62;
+  outline: 2px solid var(--interactive-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--interactive-accent) 32%, transparent);
+  z-index: 4;
+}
+
+@keyframes pdf-enhancer-pdf-pulse {
+  0% {
+    opacity: 0.9;
+    outline: 3px solid var(--interactive-accent);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--interactive-accent) 48%, transparent);
+  }
+  45% {
+    opacity: 0.55;
+    outline: 2px solid var(--interactive-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 20%, transparent);
+  }
+  70% {
+    opacity: 0.88;
+    outline: 3px solid var(--interactive-accent);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--interactive-accent) 42%, transparent);
+  }
+  100% {
+    opacity: 0.62;
+    outline: 2px solid var(--interactive-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--interactive-accent) 32%, transparent);
+  }
+}
+
+.pdf-enhancer-highlight-rect.pdf-enhancer-pdf-pulse {
+  animation: pdf-enhancer-pdf-pulse 1.3s ease-out;
 }
 
 /* Subtle corner indicator when a highlight has a comment */
@@ -350,6 +383,33 @@
 .pdf-enhancer-card.is-checked {
   border-color: var(--interactive-accent);
   background: color-mix(in srgb, var(--interactive-accent) 8%, var(--background-secondary));
+}
+
+.pdf-enhancer-card.is-active {
+  border-color: var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 14%, var(--background-secondary));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 32%, transparent);
+}
+
+@keyframes pdf-enhancer-card-pulse {
+  0% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--interactive-accent) 60%, transparent);
+    background: color-mix(in srgb, var(--interactive-accent) 26%, var(--background-secondary));
+  }
+  50% {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 28%, transparent);
+  }
+  75% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--interactive-accent) 50%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 32%, transparent);
+    background: color-mix(in srgb, var(--interactive-accent) 14%, var(--background-secondary));
+  }
+}
+
+.pdf-enhancer-card.pdf-enhancer-card-pulse {
+  animation: pdf-enhancer-card-pulse 1.2s ease-out;
 }
 
 .pdf-enhancer-card-header {

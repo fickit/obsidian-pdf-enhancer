@@ -105,10 +105,10 @@ export class HighlightRenderer {
       `.${RECT_CLASS}[data-highlight-id="${highlightId}"]`
     );
     rects.forEach((el) => {
-      el.classList.remove("pdf-enhancer-flash");
+      el.classList.remove("pdf-enhancer-pdf-pulse");
       // Force reflow so re-triggering the animation works cleanly
       void el.offsetWidth;
-      el.classList.add("pdf-enhancer-flash");
+      el.classList.add("pdf-enhancer-pdf-pulse");
     });
   }
 

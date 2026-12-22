@@ -23,6 +23,7 @@ export class PdfSidebarView extends ItemView {
   private colorFilter: string | null = null;
   private statusFilter: StatusFilter = "all";
   private selectedIds = new Set<string>();
+  private activeHighlightId: string | null = null;
   private editingHighlightId: string | null = null;
   private editingQuoteId: string | null = null;
   private offStoreChange: (() => void) | null = null;
@@ -87,10 +88,22 @@ export class PdfSidebarView extends ItemView {
   }
 
   focusHighlight(highlightId: string, editComment = false): void {
+    this.activeHighlightId = highlightId;
+
     if (editComment) {
       this.editingHighlightId = highlightId;
+      this.render();
+    } else {
+      // Fast path: if the card is already in DOM, update active state without full re-render
+      const existingCard = this.contentEl.querySelector<HTMLElement>(
+        `.pdf-enhancer-card[data-highlight-id="${highlightId}"]`
+      );
+      if (!existingCard) {
+        this.render();
+      } else {
+        this.updateActiveCardClass(highlightId);
+      }
     }
-    this.render();
 
     requestAnimationFrame(() => {
       const cardEl = this.contentEl.querySelector<HTMLElement>(
@@ -99,9 +112,9 @@ export class PdfSidebarView extends ItemView {
       if (!cardEl) return;
 
       cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      cardEl.classList.remove("pdf-enhancer-flash");
+      cardEl.classList.remove("pdf-enhancer-card-pulse");
       void cardEl.offsetWidth;
-      cardEl.classList.add("pdf-enhancer-flash");
+      cardEl.classList.add("pdf-enhancer-card-pulse");
 
       if (editComment) {
         const textarea = cardEl.querySelector<HTMLTextAreaElement>(
@@ -113,6 +126,13 @@ export class PdfSidebarView extends ItemView {
           textarea.selectionEnd = textarea.value.length;
         }
       }
+    });
+  }
+
+  private updateActiveCardClass(highlightId: string | null): void {
+    const cards = this.contentEl.querySelectorAll<HTMLElement>(".pdf-enhancer-card");
+    cards.forEach((el) => {
+      el.classList.toggle("is-active", el.dataset.highlightId === highlightId);
     });
   }
 
@@ -300,8 +320,9 @@ export class PdfSidebarView extends ItemView {
       const isChecked = this.selectedIds.has(h.id);
       const isEditing = this.editingHighlightId === h.id;
 
+      const isActive = this.activeHighlightId === h.id;
       const card = listEl.createDiv({
-        cls: `pdf-enhancer-card ${isChecked ? "is-checked" : ""}`,
+        cls: `pdf-enhancer-card ${isChecked ? "is-checked" : ""} ${isActive ? "is-active" : ""}`,
         attr: { "data-highlight-id": h.id },
       });
       card.style.borderLeftColor = color?.hex ?? "#ffd43b";
@@ -595,18 +616,24 @@ export class PdfSidebarView extends ItemView {
   }
 
   private jumpToPdfHighlight(highlight: PdfHighlight): void {
+    this.activeHighlightId = highlight.id;
+    this.updateActiveCardClass(highlight.id);
+
     if (!this.activeFingerprint) return;
     const ctrl = this.plugin.getControllerByFingerprint(this.activeFingerprint);
     if (!ctrl) {
       new Notice("请先打开对应的 PDF 标签页");
       return;
     }
-    ctrl.adapter.scrollToPage(highlight.page);
+
+    ctrl.adapter.scrollToHighlight(highlight.page, highlight.id, highlight.rects);
     ctrl.renderer.setActiveHighlight(highlight.id);
-    // Delay flash slightly in case PDF.js needs a frame to scroll & render the target page
+    // Flash immediately (if already rendered) and again after scroll settles
+    ctrl.renderer.flashHighlight(highlight.id);
     setTimeout(() => {
+      ctrl.renderer.setActiveHighlight(highlight.id);
       ctrl.renderer.flashHighlight(highlight.id);
-    }, 120);
+    }, 220);
   }
 
   private async jumpToPackedMarkdown(highlight: PdfHighlight): Promise<void> {

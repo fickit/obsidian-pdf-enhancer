@@ -155,6 +155,77 @@ export class PdfViewerAdapter {
     pageEl?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
+  /**
+   * Scrolls the PDF viewport directly to the exact vertical position of a highlight
+   * (placing it comfortably at ~40% from the top of the viewport).
+   */
+  scrollToHighlight(
+    pageNumber: number,
+    highlightId: string,
+    rects: NormalizedRect[]
+  ): void {
+    const scrollEl = this.getScrollContainer();
+    const pageEl = this.getPageElement(pageNumber);
+
+    if (!scrollEl || !pageEl) {
+      this.scrollToPage(pageNumber);
+      return;
+    }
+
+    const scrollToTarget = (behavior: ScrollBehavior) => {
+      const containerRect = scrollEl.getBoundingClientRect();
+      if (containerRect.height <= 0) return false;
+
+      // Prefer exact rendered highlight element if present
+      const rectEl = pageEl.querySelector<HTMLElement>(
+        `.pdf-enhancer-highlight-rect[data-highlight-id="${highlightId}"]`
+      );
+      if (rectEl) {
+        const r = rectEl.getBoundingClientRect();
+        if (r.height > 0) {
+          const targetTop =
+            scrollEl.scrollTop +
+            (r.top - containerRect.top) -
+            containerRect.height * 0.4;
+          scrollEl.scrollTo({ top: Math.max(0, targetTop), behavior });
+          return true;
+        }
+      }
+
+      // Fallback to normalized Y coordinate inside .canvasWrapper / .page
+      const contentEl =
+        pageEl.querySelector<HTMLElement>(".canvasWrapper") ?? pageEl;
+      const contentRect = contentEl.getBoundingClientRect();
+      if (contentRect.height <= 0) return false;
+
+      const normY = rects[0]?.y ?? 0;
+      const targetTop =
+        scrollEl.scrollTop +
+        (contentRect.top - containerRect.top) +
+        normY * contentRect.height -
+        containerRect.height * 0.4;
+      scrollEl.scrollTo({ top: Math.max(0, targetTop), behavior });
+      return true;
+    };
+
+    // Check if the page is currently far from the viewport (virtualized / unrendered)
+    const pageRect = pageEl.getBoundingClientRect();
+    const containerRect = scrollEl.getBoundingClientRect();
+    const isFarAway =
+      pageRect.bottom < containerRect.top - containerRect.height ||
+      pageRect.top > containerRect.bottom + containerRect.height;
+
+    if (isFarAway) {
+      // Jump near the page first so PDF.js renders its canvas/textLayer, then fine-tune to exact Y
+      scrollToTarget("auto");
+      setTimeout(() => {
+        scrollToTarget("smooth");
+      }, 140);
+    } else {
+      scrollToTarget("smooth");
+    }
+  }
+
   onPageRendered(callback: (info: PdfPageRenderInfo) => void): () => void {
     this.pageRenderCallbacks.add(callback);
     this.ensureObserversAttached();
