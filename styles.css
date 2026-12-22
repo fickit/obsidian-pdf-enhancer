@@ -17,37 +17,33 @@
   pointer-events: auto;
   cursor: pointer;
   border-radius: 2px;
+  /* Always use multiply on white PDF pages so black text stays 100% crisp even in Obsidian dark mode */
   mix-blend-mode: multiply;
-  opacity: 0.38;
-  transition: opacity 0.15s ease, outline-color 0.15s ease;
-}
-
-.theme-dark .pdf-enhancer-highlight-rect {
-  mix-blend-mode: screen;
-  opacity: 0.32;
+  opacity: 0.22;
+  transition: opacity 0.15s ease;
 }
 
 .pdf-enhancer-highlight-rect:hover {
-  opacity: 0.56;
+  opacity: 0.32;
 }
 
 .pdf-enhancer-highlight-rect.is-active {
-  opacity: 0.68;
+  opacity: 0.38;
   z-index: 4;
 }
 
 @keyframes pdf-enhancer-pdf-pulse {
   0% {
-    opacity: 0.92;
+    opacity: 0.55;
   }
   45% {
-    opacity: 0.35;
+    opacity: 0.18;
   }
   70% {
-    opacity: 0.88;
+    opacity: 0.50;
   }
   100% {
-    opacity: 0.68;
+    opacity: 0.38;
   }
 }
 
