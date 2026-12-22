@@ -25,6 +25,8 @@ export interface PdfHighlight {
   comment: string;
   /** Normalized bounding rects on the page */
   rects: NormalizedRect[];
+  /** Optional PNG snapshot stored in plugin snapshots dir (for formulas/figures) */
+  snapshotPath?: string;
   /** Vault-relative paths of Markdown notes where this highlight has been packed */
   packedInto: string[];
   createdAt: number;

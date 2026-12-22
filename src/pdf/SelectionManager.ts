@@ -49,6 +49,7 @@ export class PdfLeafController {
 
     // Render overlays on currently visible pages & whenever PDF.js re-renders a page
     this.renderer.renderAllVisiblePages(this.doc.highlights);
+    this.plugin.bidirectionalSync.attachToController(this);
     this.plugin.notifyPdfControllerReady(this);
 
     const offPageRender = this.adapter.onPageRendered(({ pageNumber, pageEl }) => {
@@ -116,6 +117,17 @@ export class PdfLeafController {
                 capture.clientRect
               );
             },
+            onHighlightWithSnapshot: (colorId) => {
+              void this.createHighlightFromCapture(
+                capture.page,
+                capture.text,
+                capture.rects,
+                colorId,
+                false,
+                capture.clientRect,
+                true
+              );
+            },
           }
         );
       });
@@ -125,6 +137,9 @@ export class PdfLeafController {
     this.cleanupFns.push(() =>
       this.adapter.containerEl.removeEventListener("mouseup", onMouseUp)
     );
+
+    // Alt + Drag rectangular area crop for standalone LaTeX equations & figures
+    this.setupAreaCropListener();
   }
 
   /**
@@ -159,6 +174,7 @@ export class PdfLeafController {
 
   destroy(): void {
     this.disposed = true;
+    this.plugin.bidirectionalSync.detachFromController(this);
     for (const fn of this.cleanupFns) {
       fn();
     }
@@ -167,25 +183,150 @@ export class PdfLeafController {
     this.adapter.destroy();
   }
 
-  private createHighlightFromCapture(
+  private setupAreaCropListener(): void {
+    const container = this.adapter.containerEl;
+
+    const onMouseDown = (startEvt: MouseEvent) => {
+      if (!startEvt.altKey || startEvt.button !== 0) return;
+      const target = startEvt.target as HTMLElement | null;
+      const pageEl = target?.closest<HTMLElement>(".page[data-page-number]");
+      if (!pageEl) return;
+
+      const pageNumber = Number(pageEl.dataset.pageNumber);
+      if (Number.isNaN(pageNumber) || pageNumber <= 0) return;
+
+      const contentEl =
+        pageEl.querySelector<HTMLElement>(".canvasWrapper") ??
+        pageEl.querySelector<HTMLElement>(".textLayer") ??
+        pageEl;
+      const contentRect = contentEl.getBoundingClientRect();
+      if (contentRect.width <= 0 || contentRect.height <= 0) return;
+
+      startEvt.preventDefault();
+      startEvt.stopPropagation();
+
+      const startX = startEvt.clientX;
+      const startY = startEvt.clientY;
+
+      const box = document.createElement("div");
+      box.className = "pdf-enhancer-crop-box";
+      box.style.left = `${startX}px`;
+      box.style.top = `${startY}px`;
+      box.style.width = "0px";
+      box.style.height = "0px";
+      document.body.appendChild(box);
+
+      const onMove = (moveEvt: MouseEvent) => {
+        const left = Math.min(startX, moveEvt.clientX);
+        const top = Math.min(startY, moveEvt.clientY);
+        const width = Math.abs(moveEvt.clientX - startX);
+        const height = Math.abs(moveEvt.clientY - startY);
+        box.style.left = `${left}px`;
+        box.style.top = `${top}px`;
+        box.style.width = `${width}px`;
+        box.style.height = `${height}px`;
+      };
+
+      const onUp = (upEvt: MouseEvent) => {
+        window.removeEventListener("mousemove", onMove, true);
+        window.removeEventListener("mouseup", onUp, true);
+        box.remove();
+
+        const left = Math.min(startX, upEvt.clientX);
+        const top = Math.min(startY, upEvt.clientY);
+        const width = Math.abs(upEvt.clientX - startX);
+        const height = Math.abs(upEvt.clientY - startY);
+        if (width < 12 || height < 12) return;
+
+        const normX = Math.max(0, Math.min(1, (left - contentRect.left) / contentRect.width));
+        const normY = Math.max(0, Math.min(1, (top - contentRect.top) / contentRect.height));
+        const normW = Math.min(1 - normX, width / contentRect.width);
+        const normH = Math.min(1 - normY, height / contentRect.height);
+
+        void this.createAreaHighlight(
+          pageNumber,
+          [{ x: normX, y: normY, width: normW, height: normH }],
+          this.plugin.penState.colorId
+        );
+      };
+
+      window.addEventListener("mousemove", onMove, true);
+      window.addEventListener("mouseup", onUp, true);
+    };
+
+    container.addEventListener("mousedown", onMouseDown, true);
+    this.cleanupFns.push(() =>
+      container.removeEventListener("mousedown", onMouseDown, true)
+    );
+  }
+
+  private async createAreaHighlight(
+    page: number,
+    rects: PdfHighlight["rects"],
+    colorId: string
+  ): Promise<void> {
+    if (!this.fingerprint) return;
+
+    const id = generateHighlightId();
+    const png = await this.adapter.captureRegionSnapshot(page, rects);
+    let snapshotPath: string | undefined;
+    if (png) {
+      snapshotPath = await this.plugin.store.saveSnapshot(id, png);
+    }
+
+    const now = Date.now();
+    const highlight: PdfHighlight = {
+      id,
+      page,
+      kind: "area",
+      colorId,
+      text: "",
+      comment: "",
+      rects,
+      snapshotPath,
+      packedInto: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.plugin.store.addHighlight(this.fingerprint, highlight);
+    this.undoStack.push(highlight.id);
+    this.renderer.setActiveHighlight(highlight.id);
+    this.renderer.flashHighlight(highlight.id);
+    void this.plugin.focusHighlightInSidebar(highlight.id, false);
+    new Notice("PDF Enhancer: 已框选保存公式/图表区域快照");
+  }
+
+  private async createHighlightFromCapture(
     page: number,
     text: string,
     rects: PdfHighlight["rects"],
     colorId: string,
     openComment: boolean,
-    anchorRect: DOMRect
-  ): void {
+    anchorRect: DOMRect,
+    captureSnapshot = false
+  ): Promise<void> {
     if (!this.fingerprint) return;
+
+    const id = generateHighlightId();
+    let snapshotPath: string | undefined;
+    if (captureSnapshot) {
+      const png = await this.adapter.captureRegionSnapshot(page, rects);
+      if (png) {
+        snapshotPath = await this.plugin.store.saveSnapshot(id, png);
+      }
+    }
 
     const now = Date.now();
     const highlight: PdfHighlight = {
-      id: generateHighlightId(),
+      id,
       page,
       kind: "text",
       colorId,
       text,
       comment: "",
       rects,
+      snapshotPath,
       packedInto: [],
       createdAt: now,
       updatedAt: now,
@@ -207,6 +348,19 @@ export class PdfLeafController {
 
   private handleHighlightClick(highlight: PdfHighlight, evt: MouseEvent): void {
     this.plugin.focusHighlightInSidebarIfOpen(highlight.id);
+
+    // Sync any currently open Markdown note containing this highlight
+    this.plugin.bidirectionalSync.syncOpenMarkdownToHighlight(highlight.id);
+
+    // Ctrl/Cmd + Click directly jumps to the packed Markdown card
+    if ((evt.ctrlKey || evt.metaKey) && highlight.packedInto.length > 0) {
+      void this.plugin.bidirectionalSync.jumpToMarkdownForHighlight(
+        highlight.id,
+        highlight.packedInto
+      );
+      return;
+    }
+
     const target = evt.currentTarget as HTMLElement | null;
     const rect = target?.getBoundingClientRect() ?? new DOMRect(evt.clientX, evt.clientY, 1, 1);
     this.openHighlightPopover(highlight, rect, false);

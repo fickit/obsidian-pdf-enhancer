@@ -572,3 +572,37 @@
   justify-content: flex-end;
   margin-top: 8px;
 }
+
+/* ==================== Formula Snapshots, LaTeX & Area Crop ==================== */
+.pdf-enhancer-card-quote p,
+.pdf-enhancer-card-comment p {
+  margin: 0;
+}
+
+.pdf-enhancer-card-quote p + p,
+.pdf-enhancer-card-comment p + p {
+  margin-top: 4px;
+}
+
+.pdf-enhancer-card-snapshot {
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--background-modifier-border);
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.pdf-enhancer-card-snapshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pdf-enhancer-crop-box {
+  position: fixed;
+  z-index: var(--layer-popover, 40);
+  pointer-events: none;
+  border: 2px dashed var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+  border-radius: 2px;
+}

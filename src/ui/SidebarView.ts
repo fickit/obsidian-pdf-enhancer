@@ -1,4 +1,4 @@
-import { ItemView, Notice, TFile, WorkspaceLeaf } from "obsidian";
+import { ItemView, MarkdownRenderer, Notice, TFile, WorkspaceLeaf } from "obsidian";
 import { sortHighlights } from "../export/CardPacker";
 import type PdfEnhancerPlugin from "../main";
 import { PdfAnnotationDocument, PdfHighlight } from "../types/annotation";
@@ -11,7 +11,8 @@ type StatusFilter = "all" | "unpacked" | "commented";
 /**
  * Companion right-sidebar view for the active PDF:
  * - Lists all highlights & comments sorted by page/position
- * - Supports instant search, color filter, status filter
+ * - Native Markdown + LaTeX rendering for quotes and comments
+ * - Inline quote editing (for fixing missing PDF math glyphs) + canvas snapshots
  * - Inline comment editing (Ctrl+Enter saves & returns focus to PDF)
  * - Multi-select batch packing into existing notes or new topic cards
  */
@@ -23,6 +24,7 @@ export class PdfSidebarView extends ItemView {
   private statusFilter: StatusFilter = "all";
   private selectedIds = new Set<string>();
   private editingHighlightId: string | null = null;
+  private editingQuoteId: string | null = null;
   private offStoreChange: (() => void) | null = null;
 
   constructor(leaf: WorkspaceLeaf, private readonly plugin: PdfEnhancerPlugin) {
@@ -44,7 +46,11 @@ export class PdfSidebarView extends ItemView {
   async onOpen(): Promise<void> {
     this.containerEl.addClass("pdf-enhancer-sidebar-root");
     this.offStoreChange = this.plugin.store.onChange((fp) => {
-      if (fp === this.activeFingerprint && !this.editingHighlightId) {
+      if (
+        fp === this.activeFingerprint &&
+        !this.editingHighlightId &&
+        !this.editingQuoteId
+      ) {
         this.render();
       }
     });
@@ -345,6 +351,28 @@ export class PdfSidebarView extends ItemView {
       }
 
       const rightActions = cardHeader.createDiv({ cls: "pdf-enhancer-card-actions" });
+
+      const snapBtn = rightActions.createEl("button", {
+        cls: "pdf-enhancer-card-action-btn",
+        text: h.snapshotPath ? "重截" : "截图",
+        attr: { title: "从 PDF 画布截取高清原文/公式快照" },
+      });
+      snapBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        void this.captureSnapshotForHighlight(doc, h);
+      });
+
+      const editQuoteBtn = rightActions.createEl("button", {
+        cls: "pdf-enhancer-card-action-btn",
+        text: "改文",
+        attr: { title: "编辑摘录原文（支持 $LaTeX$ 公式）" },
+      });
+      editQuoteBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.editingQuoteId = this.editingQuoteId === h.id ? null : h.id;
+        this.render();
+      });
+
       const singlePackBtn = rightActions.createEl("button", {
         cls: "pdf-enhancer-card-action-btn",
         text: "打包",
@@ -366,12 +394,70 @@ export class PdfSidebarView extends ItemView {
         this.plugin.store.removeHighlight(doc.fingerprint, h.id);
       });
 
-      // Quote text (click jumps to PDF)
-      const quoteEl = card.createDiv({
-        cls: "pdf-enhancer-card-quote",
-        text: h.text,
-      });
-      quoteEl.addEventListener("click", () => this.jumpToPdfHighlight(h));
+      // Snapshot image (if captured for formulas / area crops)
+      if (h.snapshotPath) {
+        const snapWrap = card.createDiv({ cls: "pdf-enhancer-card-snapshot" });
+        const img = snapWrap.createEl("img", {
+          attr: {
+            src: this.plugin.store.getSnapshotResourcePath(h.snapshotPath),
+            alt: `Page ${h.page} snapshot`,
+          },
+        });
+        img.addEventListener("click", () => this.jumpToPdfHighlight(h));
+      }
+
+      // Quote text (supports inline editing + native Markdown/LaTeX rendering)
+      if (this.editingQuoteId === h.id) {
+        const quoteEditWrap = card.createDiv({ cls: "pdf-enhancer-card-comment-wrap" });
+        const qArea = quoteEditWrap.createEl("textarea", {
+          cls: "pdf-enhancer-card-textarea",
+          placeholder: "编辑摘录原文，支持 Markdown 与 $LaTeX$ 公式 (Ctrl+Enter 保存)",
+        });
+        qArea.value = h.text;
+        qArea.rows = 3;
+
+        const saveQuote = () => {
+          const nextText = qArea.value.trim();
+          this.editingQuoteId = null;
+          if (nextText !== h.text) {
+            this.plugin.store.updateHighlight(doc.fingerprint, h.id, { text: nextText });
+          } else {
+            this.render();
+          }
+        };
+
+        qArea.addEventListener("keydown", (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+            e.preventDefault();
+            saveQuote();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            this.editingQuoteId = null;
+            this.render();
+          }
+        });
+
+        const qFooter = quoteEditWrap.createDiv({ cls: "pdf-enhancer-card-edit-footer" });
+        const qCancel = qFooter.createEl("button", { cls: "pdf-enhancer-sb-btn", text: "取消" });
+        qCancel.addEventListener("click", () => {
+          this.editingQuoteId = null;
+          this.render();
+        });
+        const qSave = qFooter.createEl("button", { cls: "mod-cta pdf-enhancer-sb-btn", text: "保存原文" });
+        qSave.addEventListener("click", saveQuote);
+
+        requestAnimationFrame(() => qArea.focus());
+      } else if (h.text.trim().length > 0) {
+        const quoteEl = card.createDiv({ cls: "pdf-enhancer-card-quote" });
+        void MarkdownRenderer.render(
+          this.app,
+          h.text,
+          quoteEl,
+          this.activePdfPath ?? "",
+          this
+        );
+        quoteEl.addEventListener("click", () => this.jumpToPdfHighlight(h));
+      }
 
       // Comment section
       const commentWrap = card.createDiv({ cls: "pdf-enhancer-card-comment-wrap" });
@@ -432,9 +518,15 @@ export class PdfSidebarView extends ItemView {
       } else if (h.comment.trim().length > 0) {
         const commentBox = commentWrap.createDiv({
           cls: "pdf-enhancer-card-comment",
-          text: h.comment,
-          attr: { title: "点击编辑注释" },
+          attr: { title: "点击编辑注释（支持 Markdown 与 $LaTeX$）" },
         });
+        void MarkdownRenderer.render(
+          this.app,
+          h.comment,
+          commentBox,
+          this.activePdfPath ?? "",
+          this
+        );
         commentBox.addEventListener("click", () => {
           this.focusHighlight(h.id, true);
         });
@@ -448,6 +540,42 @@ export class PdfSidebarView extends ItemView {
         });
       }
     }
+  }
+
+  private async captureSnapshotForHighlight(
+    doc: PdfAnnotationDocument,
+    highlight: PdfHighlight
+  ): Promise<void> {
+    const ctrl = this.plugin.getControllerByFingerprint(doc.fingerprint);
+    if (!ctrl) {
+      new Notice("请先打开对应的 PDF 标签页");
+      return;
+    }
+
+    // Ensure the page is scrolled into view so its <canvas> is rendered
+    let png = await ctrl.adapter.captureRegionSnapshot(
+      highlight.page,
+      highlight.rects
+    );
+    if (!png) {
+      ctrl.adapter.scrollToPage(highlight.page);
+      await new Promise((r) => setTimeout(r, 250));
+      png = await ctrl.adapter.captureRegionSnapshot(
+        highlight.page,
+        highlight.rects
+      );
+    }
+
+    if (!png) {
+      new Notice("截取失败：请确认该 PDF 页面已完成渲染");
+      return;
+    }
+
+    const snapshotPath = await this.plugin.store.saveSnapshot(highlight.id, png);
+    this.plugin.store.updateHighlight(doc.fingerprint, highlight.id, {
+      snapshotPath,
+    });
+    new Notice("已保存选区高清快照");
   }
 
   private openPackModal(doc: PdfAnnotationDocument, highlights: PdfHighlight[]): void {

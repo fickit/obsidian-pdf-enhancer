@@ -227,12 +227,101 @@ export class PdfViewerAdapter {
     });
 
     const clientRect = range.getBoundingClientRect();
+    const cleanedText = normalizeMathUnicode(text);
     return {
       page: pageNumber,
-      text,
+      text: cleanedText,
       rects: normalized,
       clientRect,
     };
+  }
+
+  /**
+   * Crops a crisp HiDPI PNG snapshot of the union bounding box of `rects`
+   * directly from PDF.js's rendered <canvas> for `pageNumber`.
+   * Preserves LaTeX formulas, vector symbols, and figures with 100% fidelity.
+   */
+  async captureRegionSnapshot(
+    pageNumber: number,
+    rects: NormalizedRect[]
+  ): Promise<ArrayBuffer | null> {
+    if (rects.length === 0) return null;
+    const pageEl = this.getPageElement(pageNumber);
+    if (!pageEl) return null;
+
+    const canvas = pageEl.querySelector<HTMLCanvasElement>(".canvasWrapper canvas");
+    if (!canvas || canvas.width === 0 || canvas.height === 0) return null;
+
+    let minX = 1;
+    let minY = 1;
+    let maxX = 0;
+    let maxY = 0;
+    for (const r of rects) {
+      minX = Math.min(minX, r.x);
+      minY = Math.min(minY, r.y);
+      maxX = Math.max(maxX, r.x + r.width);
+      maxY = Math.max(maxY, r.y + r.height);
+    }
+
+    // Add a small padding in canvas pixels so formula ascenders/descenders are never clipped
+    const padPx = Math.max(6, Math.round(canvas.width * 0.008));
+    const sx = Math.max(0, Math.floor(minX * canvas.width) - padPx);
+    const sy = Math.max(0, Math.floor(minY * canvas.height) - padPx);
+    const ex = Math.min(canvas.width, Math.ceil(maxX * canvas.width) + padPx);
+    const ey = Math.min(canvas.height, Math.ceil(maxY * canvas.height) + padPx);
+    const sw = ex - sx;
+    const sh = ey - sy;
+    if (sw <= 2 || sh <= 2) return null;
+
+    const out = document.createElement("canvas");
+    out.width = sw;
+    out.height = sh;
+    const ctx = out.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, sw, sh);
+    ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      out.toBlob((b) => resolve(b), "image/png")
+    );
+    if (!blob) return null;
+    return await blob.arrayBuffer();
+  }
+
+  /**
+   * Finds the highlight ID currently closest to the upper-middle focus band
+   * of the PDF scroll viewport (used by BidirectionalSync).
+   */
+  getFocusedHighlightId(): string | null {
+    const scrollEl = this.getScrollContainer();
+    if (!scrollEl) return null;
+
+    const containerRect = scrollEl.getBoundingClientRect();
+    if (containerRect.height <= 0) return null;
+
+    // Focus band sits at 35% from the top of the PDF viewport (natural reading line)
+    const focusY = containerRect.top + containerRect.height * 0.35;
+    const rects = this.containerEl.querySelectorAll<HTMLElement>(
+      ".pdf-enhancer-highlight-rect[data-highlight-id]"
+    );
+
+    let bestId: string | null = null;
+    let bestDist = Infinity;
+
+    rects.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < containerRect.top || r.top > containerRect.bottom) return;
+      const centerY = (r.top + r.bottom) / 2;
+      const dist = Math.abs(centerY - focusY);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestId = el.dataset.highlightId ?? null;
+      }
+    });
+
+    return bestId;
   }
 
   clearSelection(): void {
@@ -346,6 +435,14 @@ export class PdfViewerAdapter {
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
+}
+
+/**
+ * Normalizes Mathematical Alphanumeric Symbols (U+1D400..U+1D7FF)
+ * into standard ASCII letters/digits so math variables copied from PDF.js remain readable.
+ */
+function normalizeMathUnicode(input: string): string {
+  return input.normalize("NFKC");
 }
 
 /**

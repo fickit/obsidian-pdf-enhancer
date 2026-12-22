@@ -4,6 +4,7 @@ import { HighlightColor } from "../types/settings";
 export interface SelectionToolbarCallbacks {
   onPickColor: (colorId: string) => void;
   onHighlightAndComment: (colorId: string) => void;
+  onHighlightWithSnapshot: (colorId: string) => void;
 }
 
 export interface HighlightPopoverCallbacks {
@@ -63,6 +64,19 @@ export class SelectionToolbar {
       callbacks.onHighlightAndComment(defaultColorId);
     });
     container.appendChild(commentBtn);
+
+    const snapBtn = document.createElement("button");
+    snapBtn.type = "button";
+    snapBtn.className = "pdf-enhancer-toolbar-action";
+    snapBtn.textContent = "截图";
+    snapBtn.title = "高亮并保存高清公式/原文快照";
+    snapBtn.addEventListener("mousedown", (e) => e.preventDefault());
+    snapBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.hide();
+      callbacks.onHighlightWithSnapshot(defaultColorId);
+    });
+    container.appendChild(snapBtn);
 
     this.mountAt(container, anchorRect);
   }

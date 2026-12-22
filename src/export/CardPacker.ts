@@ -19,11 +19,11 @@ export class CardPacker {
     private readonly plugin: PdfEnhancerPlugin
   ) {}
 
-  renderHighlightBlock(
+  async renderHighlightBlock(
     highlight: PdfHighlight,
     pdfPath: string,
     targetMdPath: string
-  ): string {
+  ): Promise<string> {
     const pdfFile = this.app.vault.getAbstractFileByPath(pdfPath);
     const linkTarget =
       pdfFile instanceof TFile
@@ -39,13 +39,47 @@ export class CardPacker {
     const commentText = highlight.comment.trim();
     const style = this.plugin.settings.exportTemplate;
 
+    // Copy snapshot PNG into vault attachment folder so packed Markdown is 100% standalone
+    let snapshotEmbed = "";
+    if (highlight.snapshotPath) {
+      const bin = await this.plugin.store.readSnapshotBinary(highlight.snapshotPath);
+      if (bin) {
+        const attachPath = await this.app.fileManager.getAvailablePathForAttachment(
+          `${highlight.id}.png`,
+          targetMdPath
+        );
+        const existing = this.app.vault.getAbstractFileByPath(attachPath);
+        let attachFile: TFile;
+        if (existing instanceof TFile) {
+          attachFile = existing;
+        } else {
+          attachFile = await this.app.vault.createBinary(attachPath, bin);
+        }
+        const imgLink = this.app.metadataCache.fileToLinktext(
+          attachFile,
+          targetMdPath
+        );
+        snapshotEmbed = `![[${imgLink}]]`;
+      }
+    }
+
     if (style === "bullet") {
-      const commentSuffix = commentText ? ` — **批注**：${commentText.replace(/\n+/g, " ")}` : "";
-      return `- ${quoteText} (${pageLink})${commentSuffix} ^${highlight.id}`;
+      const mainText = quoteText || snapshotEmbed;
+      const snapSuffix = quoteText && snapshotEmbed ? ` ${snapshotEmbed}` : "";
+      const commentSuffix = commentText
+        ? ` — **批注**：${commentText.replace(/\n+/g, " ")}`
+        : "";
+      return `- ${mainText} (${pageLink})${snapSuffix}${commentSuffix} ^${highlight.id}`;
     }
 
     if (style === "blockquote") {
-      const lines = quoteText.split("\n").map((l) => `> ${l}`);
+      const lines: string[] = [];
+      if (quoteText) {
+        lines.push(...quoteText.split("\n").map((l) => `> ${l}`));
+      }
+      if (snapshotEmbed) {
+        lines.push(`> ${snapshotEmbed}`);
+      }
       lines.push(`> — ${pageLink}`);
       if (commentText) {
         lines.push(`> **批注**：${commentText.replace(/\n/g, "\n> ")}`);
@@ -55,10 +89,14 @@ export class CardPacker {
     }
 
     // Default: Obsidian Callout
-    const lines = [
-      `> [!quote] ${colorLabel} · ${pageLink}`,
-      ...quoteText.split("\n").map((l) => `> ${l}`),
-    ];
+    const lines = [`> [!quote] ${colorLabel} · ${pageLink}`];
+    if (quoteText) {
+      lines.push(...quoteText.split("\n").map((l) => `> ${l}`));
+    }
+    if (snapshotEmbed) {
+      if (quoteText) lines.push(">");
+      lines.push(`> ${snapshotEmbed}`);
+    }
     if (commentText) {
       lines.push(">");
       lines.push(`> **批注**：${commentText.replace(/\n/g, "\n> ")}`);
@@ -75,9 +113,10 @@ export class CardPacker {
     headingText?: string
   ): Promise<PackResult> {
     const sorted = sortHighlights(highlights);
-    const blocks = sorted
-      .map((h) => this.renderHighlightBlock(h, pdfPath, targetFile.path))
-      .join("\n\n");
+    const renderedBlocks = await Promise.all(
+      sorted.map((h) => this.renderHighlightBlock(h, pdfPath, targetFile.path))
+    );
+    const blocks = renderedBlocks.join("\n\n");
 
     const original = await this.app.vault.read(targetFile);
     const lines = original.split("\n");
@@ -164,9 +203,10 @@ export class CardPacker {
       "",
     ].join("\n");
 
-    const body = sorted
-      .map((h) => this.renderHighlightBlock(h, pdfPath, filePath))
-      .join("\n\n");
+    const renderedBlocks = await Promise.all(
+      sorted.map((h) => this.renderHighlightBlock(h, pdfPath, filePath))
+    );
+    const body = renderedBlocks.join("\n\n");
 
     const content = `${header}${body}\n`;
     const file = await this.app.vault.create(filePath, content);

@@ -5,6 +5,7 @@ import { PdfLeafController } from "./pdf/SelectionManager";
 import { ShortcutManager } from "./shortcuts/ShortcutManager";
 import { AnnotationStore } from "./storage/AnnotationStore";
 import { BacklinkIndex } from "./storage/BacklinkIndex";
+import { BidirectionalSync } from "./sync/BidirectionalSync";
 import { DEFAULT_SETTINGS, PdfEnhancerSettings } from "./types/settings";
 import { ActivePenState } from "./types/sync";
 import { SelectionToolbar } from "./ui/SelectionToolbar";
@@ -19,6 +20,7 @@ export default class PdfEnhancerPlugin extends Plugin {
   store!: AnnotationStore;
   backlinkIndex!: BacklinkIndex;
   cardPacker!: CardPacker;
+  bidirectionalSync!: BidirectionalSync;
   penState: ActivePenState = {
     enabled: false,
     colorId: DEFAULT_SETTINGS.defaultColorId,
@@ -32,6 +34,7 @@ export default class PdfEnhancerPlugin extends Plugin {
   >();
   private lastActivePdfLeaf: WorkspaceLeaf | null = null;
   private statusBarEl: HTMLElement | null = null;
+  private syncStatusBarEl: HTMLElement | null = null;
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -42,6 +45,8 @@ export default class PdfEnhancerPlugin extends Plugin {
 
     this.backlinkIndex = new BacklinkIndex(this.app);
     this.cardPacker = new CardPacker(this.app, this);
+    this.bidirectionalSync = new BidirectionalSync(this.app, this);
+    this.bidirectionalSync.registerGlobalGuards();
     this.toolbar = new SelectionToolbar();
 
     this.registerView(
@@ -52,6 +57,20 @@ export default class PdfEnhancerPlugin extends Plugin {
     this.addRibbonIcon("highlighter", "打开 PDF 高亮与注释侧边栏", () => {
       void this.activateSidebar();
     });
+
+    this.syncStatusBarEl = this.addStatusBarItem();
+    this.syncStatusBarEl.addClass("pdf-enhancer-status-bar");
+    this.syncStatusBarEl.addEventListener("click", async () => {
+      this.settings.enableScrollSync = !this.settings.enableScrollSync;
+      await this.saveSettings();
+      this.updateSyncStatusBar();
+      new Notice(
+        this.settings.enableScrollSync
+          ? "PDF Enhancer: 已开启双向滚动同步"
+          : "PDF Enhancer: 已关闭双向滚动同步"
+      );
+    });
+    this.updateSyncStatusBar();
 
     this.statusBarEl = this.addStatusBarItem();
     this.statusBarEl.addClass("pdf-enhancer-status-bar");
@@ -303,6 +322,17 @@ export default class PdfEnhancerPlugin extends Plugin {
     }
   }
 
+  private updateSyncStatusBar(): void {
+    if (!this.syncStatusBarEl) return;
+    this.syncStatusBarEl.setText(
+      this.settings.enableScrollSync ? "🔗 同步: 开" : "🔗 同步: 关"
+    );
+    this.syncStatusBarEl.toggleClass(
+      "is-pen-active",
+      this.settings.enableScrollSync
+    );
+  }
+
   private updateStatusBar(): void {
     if (!this.statusBarEl) return;
     const color = this.settings.colors.find((c) => c.id === this.penState.colorId);
@@ -335,6 +365,7 @@ export default class PdfEnhancerPlugin extends Plugin {
       callback: async () => {
         this.settings.enableScrollSync = !this.settings.enableScrollSync;
         await this.saveSettings();
+        this.updateSyncStatusBar();
         new Notice(
           this.settings.enableScrollSync
             ? "PDF Enhancer: 已开启双向滚动同步"

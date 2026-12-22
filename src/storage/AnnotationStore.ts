@@ -6,6 +6,7 @@ import {
 } from "../types/annotation";
 
 const STORE_DIR_NAME = "store";
+const SNAPSHOT_DIR_NAME = "snapshots";
 const PATH_INDEX_FILE = "path-index.json";
 const SAVE_DEBOUNCE_MS = 300;
 
@@ -17,6 +18,7 @@ const SAVE_DEBOUNCE_MS = 300;
  */
 export class AnnotationStore {
   private readonly storeDir: string;
+  private readonly snapshotDir: string;
   private readonly pathIndexFile: string;
   private pathIndex: PathFingerprintIndex = {};
   private cache = new Map<string, PdfAnnotationDocument>();
@@ -25,6 +27,7 @@ export class AnnotationStore {
 
   constructor(private readonly app: App, pluginDir: string) {
     this.storeDir = normalizePath(`${pluginDir}/${STORE_DIR_NAME}`);
+    this.snapshotDir = normalizePath(`${pluginDir}/${SNAPSHOT_DIR_NAME}`);
     this.pathIndexFile = normalizePath(`${this.storeDir}/${PATH_INDEX_FILE}`);
   }
 
@@ -32,6 +35,9 @@ export class AnnotationStore {
     const adapter = this.app.vault.adapter;
     if (!(await adapter.exists(this.storeDir))) {
       await adapter.mkdir(this.storeDir);
+    }
+    if (!(await adapter.exists(this.snapshotDir))) {
+      await adapter.mkdir(this.snapshotDir);
     }
     if (await adapter.exists(this.pathIndexFile)) {
       try {
@@ -131,7 +137,9 @@ export class AnnotationStore {
   updateHighlight(
     fingerprint: string,
     highlightId: string,
-    patch: Partial<Pick<PdfHighlight, "colorId" | "comment" | "packedInto">>
+    patch: Partial<
+      Pick<PdfHighlight, "colorId" | "comment" | "text" | "snapshotPath" | "packedInto">
+    >
   ): PdfHighlight | undefined {
     const doc = this.cache.get(fingerprint);
     if (!doc) return undefined;
@@ -145,16 +153,40 @@ export class AnnotationStore {
     return target;
   }
 
+  async saveSnapshot(highlightId: string, pngData: ArrayBuffer): Promise<string> {
+    const filePath = normalizePath(`${this.snapshotDir}/${highlightId}.png`);
+    await this.app.vault.adapter.writeBinary(filePath, pngData);
+    return filePath;
+  }
+
+  async readSnapshotBinary(snapshotPath: string): Promise<ArrayBuffer | null> {
+    const adapter = this.app.vault.adapter;
+    if (!(await adapter.exists(snapshotPath))) return null;
+    return await adapter.readBinary(snapshotPath);
+  }
+
+  getSnapshotResourcePath(snapshotPath: string): string {
+    return this.app.vault.adapter.getResourcePath(snapshotPath);
+  }
+
   removeHighlight(fingerprint: string, highlightId: string): boolean {
     const doc = this.cache.get(fingerprint);
     if (!doc) return false;
-    const before = doc.highlights.length;
-    doc.highlights = doc.highlights.filter((h) => h.id !== highlightId);
-    if (doc.highlights.length === before) return false;
+    const target = doc.highlights.find((h) => h.id === highlightId);
+    if (!target) return false;
 
+    doc.highlights = doc.highlights.filter((h) => h.id !== highlightId);
     doc.updatedAt = Date.now();
     this.scheduleSave(fingerprint);
     this.emitChange(fingerprint);
+
+    // Clean up orphaned snapshot file asynchronously
+    if (target.snapshotPath) {
+      const snap = target.snapshotPath;
+      void this.app.vault.adapter.exists(snap).then((exists) => {
+        if (exists) void this.app.vault.adapter.remove(snap);
+      });
+    }
     return true;
   }
 
