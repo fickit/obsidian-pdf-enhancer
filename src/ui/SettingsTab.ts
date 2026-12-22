@@ -144,9 +144,9 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
     });
 
     this.plugin.settings.colors.forEach((color) => {
-      const setting = new Setting(containerEl).setName(
-        i18n.settingsColorSlotLabel(color.shortcutKey)
-      );
+      const setting = new Setting(containerEl)
+        .setClass("pdf-enhancer-color-setting")
+        .setName(i18n.settingsColorSlotLabel(color.shortcutKey));
 
       // Live preview badge inside setting name
       const previewDot = setting.nameEl.createSpan({

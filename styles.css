@@ -732,10 +732,30 @@
   --callout-icon: lucide-quote;
 }
 
-/* Settings color/icon live preview dot */
+/* Settings color/icon live preview dot & aligned control columns */
 .pdf-enhancer-setting-preview-dot {
   margin-left: 8px;
   vertical-align: middle;
   cursor: default;
   pointer-events: none;
+}
+
+.pdf-enhancer-color-setting .setting-item-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pdf-enhancer-color-setting .setting-item-control input[type="text"] {
+  width: 150px;
+  flex-shrink: 0;
+}
+
+.pdf-enhancer-color-setting .setting-item-control input[type="color"] {
+  flex-shrink: 0;
+}
+
+.pdf-enhancer-color-setting .setting-item-control select.dropdown {
+  width: 120px;
+  flex-shrink: 0;
 }
