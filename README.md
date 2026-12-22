@@ -53,6 +53,8 @@ All core actions are also registered as native Obsidian commands and can be rebo
 * **Inline Quote & Comment Editing**: Click **Edit** on any card to fix missing PDF math glyphs or refine quotes, or click any comment to edit inline.
 * **Instant Filtering**: Filter by keyword, color category, or status (`All`, `Unpacked`, `Commented`).
 
+![Quick Highlighting, Keyboard Shortcuts & Sidebar Comments](./docs/assets/demo-highlight-comment.webp)
+
 ### 4. High-Res & Cross-Page Formula / Figure Snapshots
 * PDFs with vector equations or missing font Unicode mappings can lose math symbols when copied as text.
 * Capture crisp, HiDPI PNG snapshots directly from PDF.js's `<canvas>`:
@@ -61,6 +63,8 @@ All core actions are also registered as native Obsidian commands and can be rebo
   * Hold **`Alt + Drag`** on any PDF page to crop standalone equations, charts, or tables.
 * **Seamless Cross-Page Stitching**: Dragging `Alt + Drag` across a page break (e.g., bottom of page 53 to top of page 54) automatically crops each page, strips the dark page gap, and stitches them vertically into a single seamless PNG (`p.53–54`).
 * **Configurable Attachment Location**: Choose where packed snapshot PNGs are saved in Settings—**Follow Obsidian attachment settings**, **Same folder as target Markdown note**, or a **Custom folder** (e.g., `Attachments/PDF`).
+
+![Cross-Page Alt+Drag Seamless Snapshot Stitching](./docs/assets/demo-crosspage-crop.webp)
 
 ### 5. Batch Packing into Native Markdown Topic Cards
 * Check any number of highlights across different pages in the sidebar and click **Pack to Card**:
@@ -73,6 +77,8 @@ All core actions are also registered as native Obsidian commands and can be rebo
 * **Smart Left-Split PDF Opening**: Clicking any `p.N` link in a Markdown note opens the PDF in a **left vertical split** without replacing your note. Clicking subsequent links reuses the same left PDF pane and glides smoothly to the exact highlight position (no duplicate tabs).
 * **Exact Highlight Positioning & Soft Visual Cue**: Jumping between sidebar, Markdown, and PDF scrolls directly to the highlight's vertical position (~40% from viewport top) and gently deepens the highlight's own color before fading back out—no jarring blinking or outlines.
 * **Bidirectional Scroll Sync**: Toggle `🔗 Sync: ON/OFF` from the status bar. Scrolling a PDF smoothly syncs open linked Markdown notes to the matching callout without stealing keyboard focus, backed by debouncing, mutual scroll locks, and typing-cooldown guards.
+
+![Color-Coded Callouts & Smooth Left-Split Bidirectional Sync](./docs/assets/demo-pack-sync.webp)
 
 ---
 
