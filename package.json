@@ -1,6 +1,6 @@
 {
   "name": "obsidian-pdf-enhancer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A two-stage PDF reading, highlighting, commenting, and bidirectional sync workbench for Obsidian.",
   "main": "main.js",
   "scripts": {
