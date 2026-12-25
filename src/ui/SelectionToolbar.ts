@@ -31,18 +31,20 @@ export class SelectionToolbar {
   ): void {
     this.hide();
 
-    const container = document.createElement("div");
-    container.className = "pdf-enhancer-floating-toolbar";
+    const container = createDiv({ cls: "pdf-enhancer-floating-toolbar" });
 
     const i18n = t();
     for (const color of colors) {
       const label = getColorDisplayName(color.id, color.name);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "pdf-enhancer-color-dot";
-      btn.style.setProperty("--dot-color", color.hex);
-      btn.title = i18n.toolbarColorTitle(label, color.shortcutKey);
-      btn.setAttribute("aria-label", label);
+      const btn = container.createEl("button", {
+        cls: "pdf-enhancer-color-dot",
+        attr: {
+          type: "button",
+          title: i18n.toolbarColorTitle(label, color.shortcutKey),
+          "aria-label": label,
+        },
+      });
+      btn.setCssProps({ "--dot-color": color.hex });
       setIcon(btn, color.icon);
       btn.addEventListener("mousedown", (e) => e.preventDefault());
       btn.addEventListener("click", (e) => {
@@ -50,38 +52,33 @@ export class SelectionToolbar {
         this.hide();
         callbacks.onPickColor(color.id);
       });
-      container.appendChild(btn);
     }
 
-    const divider = document.createElement("div");
-    divider.className = "pdf-enhancer-toolbar-divider";
-    container.appendChild(divider);
+    container.createDiv({ cls: "pdf-enhancer-toolbar-divider" });
 
-    const commentBtn = document.createElement("button");
-    commentBtn.type = "button";
-    commentBtn.className = "pdf-enhancer-toolbar-action";
-    commentBtn.textContent = i18n.toolbarComment;
-    commentBtn.title = i18n.toolbarCommentTitle;
+    const commentBtn = container.createEl("button", {
+      cls: "pdf-enhancer-toolbar-action",
+      text: i18n.toolbarComment,
+      attr: { type: "button", title: i18n.toolbarCommentTitle },
+    });
     commentBtn.addEventListener("mousedown", (e) => e.preventDefault());
     commentBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.hide();
       callbacks.onHighlightAndComment(defaultColorId);
     });
-    container.appendChild(commentBtn);
 
-    const snapBtn = document.createElement("button");
-    snapBtn.type = "button";
-    snapBtn.className = "pdf-enhancer-toolbar-action";
-    snapBtn.textContent = i18n.toolbarSnapshot;
-    snapBtn.title = i18n.toolbarSnapshotTitle;
+    const snapBtn = container.createEl("button", {
+      cls: "pdf-enhancer-toolbar-action",
+      text: i18n.toolbarSnapshot,
+      attr: { type: "button", title: i18n.toolbarSnapshotTitle },
+    });
     snapBtn.addEventListener("mousedown", (e) => e.preventDefault());
     snapBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.hide();
       callbacks.onHighlightWithSnapshot(defaultColorId);
     });
-    container.appendChild(snapBtn);
 
     this.mountAt(container, anchorRect);
   }
@@ -95,26 +92,23 @@ export class SelectionToolbar {
   ): void {
     this.hide();
 
-    const container = document.createElement("div");
-    container.className = "pdf-enhancer-highlight-popover";
+    const container = createDiv({ cls: "pdf-enhancer-highlight-popover" });
 
     // Top bar: color dots + delete button
-    const topBar = document.createElement("div");
-    topBar.className = "pdf-enhancer-popover-header";
+    const topBar = container.createDiv({ cls: "pdf-enhancer-popover-header" });
 
     const i18n = t();
-    const colorRow = document.createElement("div");
-    colorRow.className = "pdf-enhancer-popover-colors";
+    const colorRow = topBar.createDiv({ cls: "pdf-enhancer-popover-colors" });
     for (const color of colors) {
       const label = getColorDisplayName(color.id, color.name);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "pdf-enhancer-color-dot";
-      if (color.id === highlight.colorId) {
-        btn.classList.add("is-selected");
-      }
-      btn.style.setProperty("--dot-color", color.hex);
-      btn.title = label;
+      const btn = colorRow.createEl("button", {
+        cls:
+          color.id === highlight.colorId
+            ? "pdf-enhancer-color-dot is-selected"
+            : "pdf-enhancer-color-dot",
+        attr: { type: "button", title: label },
+      });
+      btn.setCssProps({ "--dot-color": color.hex });
       setIcon(btn, color.icon);
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -124,27 +118,24 @@ export class SelectionToolbar {
           .forEach((d) => d.classList.remove("is-selected"));
         btn.classList.add("is-selected");
       });
-      colorRow.appendChild(btn);
     }
-    topBar.appendChild(colorRow);
 
-    const delBtn = document.createElement("button");
-    delBtn.type = "button";
-    delBtn.className = "pdf-enhancer-popover-delete";
-    delBtn.textContent = i18n.popoverDelete;
-    delBtn.title = i18n.popoverDeleteTitle;
+    const delBtn = topBar.createEl("button", {
+      cls: "pdf-enhancer-popover-delete",
+      text: i18n.popoverDelete,
+      attr: { type: "button", title: i18n.popoverDeleteTitle },
+    });
     delBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.hide();
       callbacks.onDelete(highlight.id);
     });
-    topBar.appendChild(delBtn);
-    container.appendChild(topBar);
 
     // Comment textarea
-    const textarea = document.createElement("textarea");
-    textarea.className = "pdf-enhancer-popover-textarea";
-    textarea.placeholder = i18n.popoverPlaceholder;
+    const textarea = container.createEl("textarea", {
+      cls: "pdf-enhancer-popover-textarea",
+      placeholder: i18n.popoverPlaceholder,
+    });
     textarea.value = highlight.comment;
     textarea.rows = 3;
     textarea.addEventListener("keydown", (e) => {
@@ -158,33 +149,30 @@ export class SelectionToolbar {
         this.hide();
       }
     });
-    container.appendChild(textarea);
 
     // Footer actions
-    const footer = document.createElement("div");
-    footer.className = "pdf-enhancer-popover-footer";
+    const footer = container.createDiv({ cls: "pdf-enhancer-popover-footer" });
 
-    const pageBadge = document.createElement("span");
-    pageBadge.className = "pdf-enhancer-popover-meta";
-    pageBadge.textContent = `p.${highlight.page}`;
-    footer.appendChild(pageBadge);
+    footer.createSpan({
+      cls: "pdf-enhancer-popover-meta",
+      text: `p.${highlight.page}`,
+    });
 
-    const saveBtn = document.createElement("button");
-    saveBtn.type = "button";
-    saveBtn.className = "mod-cta pdf-enhancer-popover-save";
-    saveBtn.textContent = i18n.popoverSave;
+    const saveBtn = footer.createEl("button", {
+      cls: "mod-cta pdf-enhancer-popover-save",
+      text: i18n.popoverSave,
+      attr: { type: "button" },
+    });
     saveBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       callbacks.onSaveComment(highlight.id, textarea.value.trim());
       this.hide();
     });
-    footer.appendChild(saveBtn);
-    container.appendChild(footer);
 
     this.mountAt(container, anchorRect);
 
     if (autoFocusComment) {
-      requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
         textarea.focus();
         textarea.selectionStart = textarea.value.length;
         textarea.selectionEnd = textarea.value.length;
@@ -221,8 +209,10 @@ export class SelectionToolbar {
     let left = anchorRect.left + anchorRect.width / 2 - elRect.width / 2;
     left = Math.max(margin, Math.min(window.innerWidth - elRect.width - margin, left));
 
-    el.style.top = `${Math.round(top)}px`;
-    el.style.left = `${Math.round(left)}px`;
+    el.setCssStyles({
+      top: `${Math.round(top)}px`,
+      left: `${Math.round(left)}px`,
+    });
 
     const onOutsideMouseDown = (evt: MouseEvent) => {
       if (this.el && !this.el.contains(evt.target as Node)) {
@@ -230,12 +220,12 @@ export class SelectionToolbar {
       }
     };
     // Defer listener so the triggering click/mouseup doesn't immediately dismiss
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       document.addEventListener("mousedown", onOutsideMouseDown, true);
     }, 0);
 
     this.docClickCleanup = () => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       document.removeEventListener("mousedown", onOutsideMouseDown, true);
     };
   }

@@ -185,33 +185,35 @@ export class PackModal extends Modal {
       renderList();
     });
 
-    confirmBtn.addEventListener("click", async () => {
-      if (!this.selectedFile) return;
-      confirmBtn.disabled = true;
-      try {
-        const res = await this.packer.packIntoExistingNote(
-          this.selectedFile,
-          this.highlights,
-          this.pdfPath,
-          this.fingerprint,
-          this.selectedHeading || undefined
-        );
-        this.close();
-        this.onPacked?.();
-        await this.packer.openAndFlashLine(res.file, res.insertedLine);
-        new Notice(
-          i18n.noticePackedExisting(this.highlights.length, res.file.basename)
-        );
-      } catch (err) {
-        console.error("[pdf-enhancer] Failed to pack into existing note:", err);
-        new Notice(i18n.noticePackFailed);
-        confirmBtn.disabled = false;
-      }
+    confirmBtn.addEventListener("click", () => {
+      void (async () => {
+        if (!this.selectedFile) return;
+        confirmBtn.disabled = true;
+        try {
+          const res = await this.packer.packIntoExistingNote(
+            this.selectedFile,
+            this.highlights,
+            this.pdfPath,
+            this.fingerprint,
+            this.selectedHeading || undefined
+          );
+          this.close();
+          this.onPacked?.();
+          await this.packer.openAndFlashLine(res.file, res.insertedLine);
+          new Notice(
+            i18n.noticePackedExisting(this.highlights.length, res.file.basename)
+          );
+        } catch (err) {
+          console.error("[pdf-enhancer] Failed to pack into existing note:", err);
+          new Notice(i18n.noticePackFailed);
+          confirmBtn.disabled = false;
+        }
+      })();
     });
 
     renderList();
     renderHeadingSelector();
-    requestAnimationFrame(() => searchInput.focus());
+    window.requestAnimationFrame(() => searchInput.focus());
   }
 
   private renderNewCardMode(container: HTMLElement): void {
@@ -284,7 +286,7 @@ export class PackModal extends Modal {
       }
     });
 
-    requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
       titleInput.focus();
       titleInput.select();
     });

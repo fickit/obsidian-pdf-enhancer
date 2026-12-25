@@ -657,6 +657,8 @@
 
 .pdf-enhancer-crop-box {
   position: fixed;
+  width: 0;
+  height: 0;
   z-index: var(--layer-popover, 40);
   pointer-events: none;
   border: 2px dashed var(--interactive-accent);
@@ -708,28 +710,28 @@
 }
 
 .callout[data-callout="pdf-yellow"] {
-  --callout-color: 235, 179, 5;
-  --callout-icon: lucide-star;
+  --callout-color: var(--pdf-enhancer-rgb-yellow, 235, 179, 5);
+  --callout-icon: var(--pdf-enhancer-icon-yellow, lucide-star);
 }
 
 .callout[data-callout="pdf-green"] {
-  --callout-color: 64, 192, 87;
-  --callout-icon: lucide-lightbulb;
+  --callout-color: var(--pdf-enhancer-rgb-green, 64, 192, 87);
+  --callout-icon: var(--pdf-enhancer-icon-green, lucide-lightbulb);
 }
 
 .callout[data-callout="pdf-blue"] {
-  --callout-color: 51, 154, 240;
-  --callout-icon: lucide-book-open;
+  --callout-color: var(--pdf-enhancer-rgb-blue, 51, 154, 240);
+  --callout-icon: var(--pdf-enhancer-icon-blue, lucide-book-open);
 }
 
 .callout[data-callout="pdf-pink"] {
-  --callout-color: 240, 101, 149;
-  --callout-icon: lucide-help-circle;
+  --callout-color: var(--pdf-enhancer-rgb-pink, 240, 101, 149);
+  --callout-icon: var(--pdf-enhancer-icon-pink, lucide-help-circle);
 }
 
 .callout[data-callout="pdf-purple"] {
-  --callout-color: 151, 117, 250;
-  --callout-icon: lucide-quote;
+  --callout-color: var(--pdf-enhancer-rgb-purple, 151, 117, 250);
+  --callout-icon: var(--pdf-enhancer-icon-purple, lucide-quote);
 }
 
 /* Settings color/icon live preview dot & aligned control columns */

@@ -22,7 +22,7 @@ export class AnnotationStore {
   private readonly pathIndexFile: string;
   private pathIndex: PathFingerprintIndex = {};
   private cache = new Map<string, PdfAnnotationDocument>();
-  private saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private saveTimers = new Map<string, number>();
   private listeners = new Set<(fingerprint: string) => void>();
 
   constructor(private readonly app: App, pluginDir: string) {
@@ -194,7 +194,7 @@ export class AnnotationStore {
     const pending = Array.from(this.saveTimers.keys());
     for (const fp of pending) {
       const timer = this.saveTimers.get(fp);
-      if (timer) clearTimeout(timer);
+      if (timer !== undefined) window.clearTimeout(timer);
       this.saveTimers.delete(fp);
       await this.writeDocumentNow(fp);
     }
@@ -215,9 +215,9 @@ export class AnnotationStore {
 
   private scheduleSave(fingerprint: string): void {
     const existing = this.saveTimers.get(fingerprint);
-    if (existing) clearTimeout(existing);
+    if (existing !== undefined) window.clearTimeout(existing);
 
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       this.saveTimers.delete(fingerprint);
       void this.writeDocumentNow(fingerprint);
     }, SAVE_DEBOUNCE_MS);

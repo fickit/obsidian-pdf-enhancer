@@ -106,7 +106,7 @@ export class PdfSidebarView extends ItemView {
       }
     }
 
-    requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
       const cardEl = this.contentEl.querySelector<HTMLElement>(
         `.pdf-enhancer-card[data-highlight-id="${highlightId}"]`
       );
@@ -167,11 +167,11 @@ export class PdfSidebarView extends ItemView {
     const doc = this.getCurrentDocument();
     if (!doc || !this.activePdfPath) {
       const empty = container.createDiv({ cls: "pdf-enhancer-sidebar-empty" });
-      empty.createEl("div", {
+      empty.createDiv({
         cls: "pdf-enhancer-empty-title",
         text: i18n.sidebarEmptyTitle,
       });
-      empty.createEl("div", {
+      empty.createDiv({
         cls: "pdf-enhancer-empty-desc",
         text: i18n.sidebarEmptyDesc,
       });
@@ -488,7 +488,7 @@ export class PdfSidebarView extends ItemView {
         });
         qSave.addEventListener("click", saveQuote);
 
-        requestAnimationFrame(() => qArea.focus());
+        window.requestAnimationFrame(() => qArea.focus());
       } else if (h.text.trim().length > 0) {
         const quoteEl = card.createDiv({ cls: "pdf-enhancer-card-quote" });
         void MarkdownRenderer.render(
@@ -603,7 +603,7 @@ export class PdfSidebarView extends ItemView {
     let png = await ctrl.adapter.captureMultiPageSnapshot(allRegions);
     if (!png) {
       ctrl.adapter.scrollToPage(highlight.page);
-      await new Promise((r) => setTimeout(r, 250));
+      await new Promise((r) => window.setTimeout(r, 250));
       png = await ctrl.adapter.captureMultiPageSnapshot(allRegions);
     }
 
@@ -658,7 +658,7 @@ export class PdfSidebarView extends ItemView {
     if (alreadyRendered) {
       ctrl.renderer.flashHighlight(highlight.id);
     } else {
-      setTimeout(() => {
+      window.setTimeout(() => {
         ctrl.renderer.setActiveHighlight(highlight.id);
         ctrl.renderer.flashHighlight(highlight.id);
       }, 200);

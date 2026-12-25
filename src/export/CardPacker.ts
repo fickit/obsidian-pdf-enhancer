@@ -267,7 +267,7 @@ export class CardPacker {
       targetLeaf = this.app.workspace.getLeaf("split");
       await targetLeaf.openFile(file);
     } else {
-      this.app.workspace.revealLeaf(targetLeaf);
+      await this.app.workspace.revealLeaf(targetLeaf);
     }
 
     const view = targetLeaf.view;
@@ -281,7 +281,7 @@ export class CardPacker {
         true
       );
       // Flash the visible CodeMirror line element
-      requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
         const cmEl = view.contentEl.querySelector<HTMLElement>(".cm-scroller");
         if (!cmEl) return;
         const activeLine = view.contentEl.querySelector<HTMLElement>(".cm-active") ?? cmEl;

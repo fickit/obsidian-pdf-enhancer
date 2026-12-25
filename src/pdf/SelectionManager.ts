@@ -83,13 +83,13 @@ export class PdfLeafController {
       if (target?.closest(".pdf-enhancer-highlight-rect")) return;
 
       // Let browser finalize selection state before reading
-      requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
         if (this.disposed) return;
         const capture = this.adapter.captureSelection();
         if (!capture) return;
 
         if (this.plugin.penState.enabled) {
-          this.createHighlightFromCapture(
+          void this.createHighlightFromCapture(
             capture.page,
             capture.text,
             capture.rects,
@@ -107,7 +107,7 @@ export class PdfLeafController {
           {
             onPickColor: (colorId) => {
               this.plugin.penState.colorId = colorId;
-              this.createHighlightFromCapture(
+              void this.createHighlightFromCapture(
                 capture.page,
                 capture.text,
                 capture.rects,
@@ -117,7 +117,7 @@ export class PdfLeafController {
               );
             },
             onHighlightAndComment: (colorId) => {
-              this.createHighlightFromCapture(
+              void this.createHighlightFromCapture(
                 capture.page,
                 capture.text,
                 capture.rects,
@@ -160,7 +160,7 @@ export class PdfLeafController {
     if (!capture) return false;
 
     this.toolbar.hide();
-    this.createHighlightFromCapture(
+    void this.createHighlightFromCapture(
       capture.page,
       capture.text,
       capture.rects,
@@ -213,23 +213,23 @@ export class PdfLeafController {
       const startX = startEvt.clientX;
       const startY = startEvt.clientY;
 
-      const box = document.createElement("div");
-      box.className = "pdf-enhancer-crop-box";
-      box.style.left = `${startX}px`;
-      box.style.top = `${startY}px`;
-      box.style.width = "0px";
-      box.style.height = "0px";
-      document.body.appendChild(box);
+      const box = document.body.createDiv({ cls: "pdf-enhancer-crop-box" });
+      box.setCssStyles({
+        left: `${startX}px`,
+        top: `${startY}px`,
+      });
 
       const onMove = (moveEvt: MouseEvent) => {
         const left = Math.min(startX, moveEvt.clientX);
         const top = Math.min(startY, moveEvt.clientY);
         const width = Math.abs(moveEvt.clientX - startX);
         const height = Math.abs(moveEvt.clientY - startY);
-        box.style.left = `${left}px`;
-        box.style.top = `${top}px`;
-        box.style.width = `${width}px`;
-        box.style.height = `${height}px`;
+        box.setCssStyles({
+          left: `${left}px`,
+          top: `${top}px`,
+          width: `${width}px`,
+          height: `${height}px`,
+        });
       };
 
       const onUp = (upEvt: MouseEvent) => {

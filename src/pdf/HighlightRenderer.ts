@@ -54,9 +54,7 @@ export class HighlightRenderer {
   ): void {
     let overlay = pageEl.querySelector<HTMLElement>(`:scope > .${OVERLAY_CLASS}`);
     if (!overlay) {
-      overlay = document.createElement("div");
-      overlay.className = OVERLAY_CLASS;
-      pageEl.appendChild(overlay);
+      overlay = pageEl.createDiv({ cls: OVERLAY_CLASS });
     }
 
     overlay.empty();
@@ -78,8 +76,7 @@ export class HighlightRenderer {
           : highlight.extraRegions?.find((r) => r.page === currentPage)?.rects ?? [];
 
       rectsForPage.forEach((rect, idx) => {
-        const el = document.createElement("div");
-        el.className = RECT_CLASS;
+        const el = overlay.createDiv({ cls: RECT_CLASS });
         if (this.activeHighlightId === highlight.id) {
           el.classList.add("is-active");
         }
@@ -92,11 +89,13 @@ export class HighlightRenderer {
 
         el.dataset.highlightId = highlight.id;
         el.dataset.page = String(currentPage);
-        el.style.left = `${rect.x * 100}%`;
-        el.style.top = `${rect.y * 100}%`;
-        el.style.width = `${rect.width * 100}%`;
-        el.style.height = `${rect.height * 100}%`;
-        el.style.backgroundColor = hex;
+        el.setCssStyles({
+          left: `${rect.x * 100}%`,
+          top: `${rect.y * 100}%`,
+          width: `${rect.width * 100}%`,
+          height: `${rect.height * 100}%`,
+          backgroundColor: hex,
+        });
 
         if (hasComment) {
           el.title = t().highlightNoteTooltip(highlight.comment);
@@ -107,8 +106,6 @@ export class HighlightRenderer {
           this.setActiveHighlight(highlight.id);
           this.onHighlightClick(highlight, evt);
         });
-
-        overlay!.appendChild(el);
       });
     }
   }

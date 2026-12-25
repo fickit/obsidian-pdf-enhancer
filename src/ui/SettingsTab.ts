@@ -18,7 +18,7 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
     const i18n = t();
     containerEl.empty();
 
-    containerEl.createEl("h2", { text: i18n.settingsTitle });
+    new Setting(containerEl).setName(i18n.settingsTitle).setHeading();
 
     new Setting(containerEl)
       .setName(i18n.settingsLanguageName)
@@ -69,7 +69,6 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
         slider
           .setLimits(100, 500, 50)
           .setValue(this.plugin.settings.scrollSyncDebounceMs)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.scrollSyncDebounceMs = value;
             await this.plugin.saveSettings();
@@ -137,11 +136,10 @@ export class PdfEnhancerSettingTab extends PluginSettingTab {
     }
 
     // Highlight Colors & Icons customization
-    containerEl.createEl("h3", { text: i18n.settingsColorsHeading });
-    containerEl.createEl("p", {
-      cls: "setting-item-description",
-      text: i18n.settingsColorsDesc,
-    });
+    new Setting(containerEl)
+      .setName(i18n.settingsColorsHeading)
+      .setDesc(i18n.settingsColorsDesc)
+      .setHeading();
 
     this.plugin.settings.colors.forEach((color) => {
       const setting = new Setting(containerEl)

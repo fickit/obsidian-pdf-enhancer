@@ -1,9 +1,9 @@
 {
   "id": "pdf-enhancer",
   "name": "PDF Enhancer",
-  "version": "0.2.0",
-  "minAppVersion": "1.6.0",
-  "description": "Two-stage PDF highlighting, commenting, batch topic-card packing, keyboard highlighter pens, and smooth bidirectional sync for Obsidian.",
+  "version": "0.2.1",
+  "minAppVersion": "1.7.2",
+  "description": "Two-stage PDF highlighting, commenting, cross-page snapshots, batch topic-card packing, keyboard pens, and smooth bidirectional sync.",
   "author": "fickit",
   "authorUrl": "https://github.com/fickit",
   "isDesktopOnly": false

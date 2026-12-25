@@ -40,7 +40,6 @@ export default class PdfEnhancerPlugin extends Plugin {
   private lastActivePdfLeaf: WorkspaceLeaf | null = null;
   private statusBarEl: HTMLElement | null = null;
   private syncStatusBarEl: HTMLElement | null = null;
-  private dynamicStyleEl: HTMLStyleElement | null = null;
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -68,13 +67,15 @@ export default class PdfEnhancerPlugin extends Plugin {
 
     this.syncStatusBarEl = this.addStatusBarItem();
     this.syncStatusBarEl.addClass("pdf-enhancer-status-bar");
-    this.syncStatusBarEl.addEventListener("click", async () => {
-      this.settings.enableScrollSync = !this.settings.enableScrollSync;
-      await this.saveSettings();
-      this.updateSyncStatusBar();
-      new Notice(
-        this.settings.enableScrollSync ? t().noticeSyncOn : t().noticeSyncOff
-      );
+    this.syncStatusBarEl.addEventListener("click", () => {
+      void (async () => {
+        this.settings.enableScrollSync = !this.settings.enableScrollSync;
+        await this.saveSettings();
+        this.updateSyncStatusBar();
+        new Notice(
+          this.settings.enableScrollSync ? t().noticeSyncOn : t().noticeSyncOff
+        );
+      })();
     });
     this.updateSyncStatusBar();
 
@@ -157,19 +158,22 @@ export default class PdfEnhancerPlugin extends Plugin {
     this.addSettingTab(new PdfEnhancerSettingTab(this.app, this));
   }
 
-  async onunload(): Promise<void> {
+  onunload(): void {
     this.toolbar?.hide();
-    if (this.dynamicStyleEl) {
-      this.dynamicStyleEl.remove();
-      this.dynamicStyleEl = null;
+    const clearProps: Record<string, string> = {};
+    for (const c of this.settings.colors) {
+      clearProps[`--pdf-enhancer-rgb-${c.id}`] = "";
+      clearProps[`--pdf-enhancer-icon-${c.id}`] = "";
     }
+    document.body.setCssProps(clearProps);
+
     for (const entry of this.controllers.values()) {
       entry.controller.destroy();
     }
     this.controllers.clear();
 
     if (this.store) {
-      await this.store.flushAll();
+      void this.store.flushAll();
     }
   }
 
@@ -195,7 +199,7 @@ export default class PdfEnhancerPlugin extends Plugin {
   }
 
   getActivePdfController(): PdfLeafController | null {
-    const activeLeaf = this.app.workspace.activeLeaf;
+    const activeLeaf = this.app.workspace.getMostRecentLeaf();
     if (activeLeaf && this.controllers.has(activeLeaf)) {
       return this.controllers.get(activeLeaf)!.controller;
     }
@@ -237,7 +241,7 @@ export default class PdfEnhancerPlugin extends Plugin {
   }
 
   notifyPdfControllerReady(controller: PdfLeafController): void {
-    const activeLeaf = this.app.workspace.activeLeaf;
+    const activeLeaf = this.app.workspace.getMostRecentLeaf();
     if (
       activeLeaf === controller.leaf ||
       !this.lastActivePdfLeaf ||
@@ -263,7 +267,7 @@ export default class PdfEnhancerPlugin extends Plugin {
       });
     }
 
-    this.app.workspace.revealLeaf(leaf);
+    await this.app.workspace.revealLeaf(leaf);
     const view = leaf.view;
     if (view instanceof PdfSidebarView) {
       const ctrl = this.getLastActivePdfController();
@@ -370,19 +374,13 @@ export default class PdfEnhancerPlugin extends Plugin {
   }
 
   applyDynamicColorStyles(): void {
-    if (!this.dynamicStyleEl) {
-      this.dynamicStyleEl = document.createElement("style");
-      this.dynamicStyleEl.id = "pdf-enhancer-dynamic-colors";
-      document.head.appendChild(this.dynamicStyleEl);
-    }
-
-    const rules = this.settings.colors.map((c) => {
-      const rgb = hexToRgbTriplet(c.hex);
+    const props: Record<string, string> = {};
+    for (const c of this.settings.colors) {
       const safeIcon = c.icon.replace(/[^a-z0-9-]/gi, "");
-      return `.callout[data-callout="pdf-${c.id}"] {\n  --callout-color: ${rgb};\n  --callout-icon: lucide-${safeIcon};\n}`;
-    });
-
-    this.dynamicStyleEl.textContent = rules.join("\n\n");
+      props[`--pdf-enhancer-rgb-${c.id}`] = hexToRgbTriplet(c.hex);
+      props[`--pdf-enhancer-icon-${c.id}`] = `lucide-${safeIcon}`;
+    }
+    document.body.setCssProps(props);
   }
 
   refreshUiLocale(): void {

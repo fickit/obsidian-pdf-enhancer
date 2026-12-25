@@ -130,7 +130,7 @@ export class BidirectionalSync {
       if (controller && controller.currentFingerprint && controller.adapter.getPageElement(page)) {
         break;
       }
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => window.setTimeout(r, 100));
     }
 
     if (controller) {
@@ -166,7 +166,7 @@ export class BidirectionalSync {
       if (alreadyRendered) {
         controller.renderer.flashHighlight(highlight.id);
       } else {
-        setTimeout(() => {
+        window.setTimeout(() => {
           controller.renderer.setActiveHighlight(highlight.id);
           controller.renderer.flashHighlight(highlight.id);
         }, 220);
@@ -186,7 +186,7 @@ export class BidirectionalSync {
         return leaf;
       }
     }
-    return this.app.workspace.activeLeaf;
+    return this.app.workspace.getMostRecentLeaf();
   }
 
   attachToController(controller: PdfLeafController): void {

@@ -1,4 +1,4 @@
-import { TFile, WorkspaceLeaf } from "obsidian";
+import { TFile, View, WorkspaceLeaf } from "obsidian";
 import { NormalizedRect, PageHighlightRegion } from "../types/annotation";
 
 /**
@@ -24,10 +24,8 @@ interface PdfJsViewer {
   scrollPageIntoView?: (params: { pageNumber: number }) => void;
 }
 
-interface InternalPdfView {
-  getViewType(): string;
+interface InternalPdfView extends View {
   file?: TFile | null;
-  containerEl: HTMLElement;
   viewer?: {
     child?: {
       pdfViewer?: PdfJsViewer;
@@ -59,7 +57,7 @@ export class PdfViewerAdapter {
   private attached = false;
 
   constructor(public readonly leaf: WorkspaceLeaf) {
-    this.view = leaf.view as unknown as InternalPdfView;
+    this.view = leaf.view as InternalPdfView;
   }
 
   static isPdfLeaf(leaf: WorkspaceLeaf | null | undefined): leaf is WorkspaceLeaf {
@@ -105,7 +103,7 @@ export class PdfViewerAdapter {
       try {
         const loadedDoc = await Promise.race([
           loadingPromise,
-          new Promise<null>((r) => setTimeout(() => r(null), 800)),
+          new Promise<null>((r) => window.setTimeout(() => r(null), 800)),
         ]);
         const fp = loadedDoc?.fingerprints?.[0] ?? loadedDoc?.fingerprint;
         if (fp) return fp;
@@ -116,7 +114,7 @@ export class PdfViewerAdapter {
 
     // Brief retry for PDFView initialization (max ~500ms)
     for (let i = 0; i < 5; i++) {
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => window.setTimeout(r, 100));
       const fp = readDirect();
       if (fp) return fp;
     }
@@ -218,7 +216,7 @@ export class PdfViewerAdapter {
     if (isFarAway) {
       // Jump near the page first so PDF.js renders its canvas/textLayer, then fine-tune to exact Y
       scrollToTarget("auto");
-      setTimeout(() => {
+      window.setTimeout(() => {
         scrollToTarget("smooth");
       }, 140);
     } else {
@@ -344,7 +342,7 @@ export class PdfViewerAdapter {
     } else {
       const maxWidth = Math.max(...slices.map((s) => s.width));
       const totalHeight = slices.reduce((sum, s) => sum + s.height, 0);
-      finalCanvas = document.createElement("canvas");
+      finalCanvas = createEl("canvas");
       finalCanvas.width = maxWidth;
       finalCanvas.height = totalHeight;
       const ctx = finalCanvas.getContext("2d");
@@ -400,7 +398,7 @@ export class PdfViewerAdapter {
     const sh = ey - sy;
     if (sw <= 2 || sh <= 2) return null;
 
-    const out = document.createElement("canvas");
+    const out = createEl("canvas");
     out.width = sw;
     out.height = sh;
     const ctx = out.getContext("2d");
@@ -478,7 +476,7 @@ export class PdfViewerAdapter {
     const scheduleNotifyPage = (pageNumber: number) => {
       pendingPages.add(pageNumber);
       if (rafId !== null) return;
-      rafId = requestAnimationFrame(() => {
+      rafId = window.requestAnimationFrame(() => {
         rafId = null;
         const pages = Array.from(pendingPages);
         pendingPages.clear();
@@ -488,7 +486,7 @@ export class PdfViewerAdapter {
       });
     };
     this.cleanupFns.push(() => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       pendingPages.clear();
     });
 
@@ -511,7 +509,7 @@ export class PdfViewerAdapter {
     // MutationObserver fallback: ONLY react to PDF.js page/layer rebuilds,
     // strictly ignoring our own .pdf-enhancer-overlay-layer mutations to avoid infinite loops!
     const isOwnNode = (node: Node): boolean => {
-      if (!(node instanceof HTMLElement)) return false;
+      if (!node.instanceOf(HTMLElement)) return false;
       return (
         node.classList.contains("pdf-enhancer-overlay-layer") ||
         node.classList.contains("pdf-enhancer-highlight-rect") ||
@@ -537,7 +535,7 @@ export class PdfViewerAdapter {
           }
         }
         mutation.addedNodes.forEach((node) => {
-          if (node instanceof HTMLElement && node.matches?.(".page[data-page-number]")) {
+          if (node.instanceOf(HTMLElement) && node.matches?.(".page[data-page-number]")) {
             const num = Number(node.dataset.pageNumber);
             if (!Number.isNaN(num) && num > 0) {
               scheduleNotifyPage(num);
